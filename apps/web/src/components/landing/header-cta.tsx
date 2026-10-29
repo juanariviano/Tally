@@ -19,12 +19,16 @@ export function HeaderCta({ size = "default" }: { size?: "default" | "lg" }) {
   );
 }
 
+/** Tombol garis di kanan atas: "Masuk", atau langsung ke grup bila sudah login. */
 export function SignInLink() {
   const { user, ready } = useAuth();
-  if (ready && user) return null;
+  const signedIn = ready && user;
   return (
-    <Link href="/masuk" className="inline-flex h-11 items-center rounded-full px-4 text-[0.9375rem] font-semibold hover:bg-accent">
-      Masuk
+    <Link
+      href={signedIn ? "/groups" : "/masuk"}
+      className="inline-flex h-10 items-center rounded-full border border-primary px-4.5 text-[0.9375rem] font-semibold text-primary transition-colors hover:bg-brand-soft"
+    >
+      {signedIn ? "Buka grup saya" : "Masuk"}
     </Link>
   );
 }
