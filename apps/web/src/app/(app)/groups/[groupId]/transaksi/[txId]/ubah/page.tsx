@@ -28,7 +28,7 @@ export default function EditTransactionPage() {
 
   return (
     <PageTransition>
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 lg:max-w-none">
         <PageHeader title="Ubah pengeluaran" back={back} />
         {tx.data === null ? (
           <EmptyState title="Transaksi tidak ditemukan" />
