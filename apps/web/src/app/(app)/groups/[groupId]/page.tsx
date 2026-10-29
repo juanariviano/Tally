@@ -1,18 +1,18 @@
 "use client";
 
-import { ArrowLeftRightIcon, PlusIcon, UserPlusIcon } from "lucide-react";
+import { PlusIcon, UserPlusIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { formatRupiah, settleBalances } from "@tally/core";
+import { useState } from "react";
 import { EmptyState } from "@/components/feedback/states";
 import { Panel } from "@/components/layout/page-header";
 import { PageTransition } from "@/components/layout/page-transition";
 import { BalanceBars } from "@/components/money/balance-bars";
-import { MoneyChange } from "@/components/money/money";
+import { Money, MoneyChange } from "@/components/money/money";
 import { MarkPaidSheet } from "@/components/settle/mark-paid-sheet";
-import { isParty, TransferRow } from "@/components/settle/transfer-row";
-import { TransactionRow } from "@/components/transactions/transaction-row";
+import { NextTransferCard } from "@/components/settle/next-transfer-card";
+import { TransactionRow, type RowTransaction } from "@/components/transactions/transaction-row";
+import { TransactionTable, type TableTransaction } from "@/components/transactions/transaction-table";
 import { Button } from "@/components/ui/button";
 import { useGroup, type Settlement } from "@/hooks/use-group";
 import { useOutbox } from "@/hooks/use-outbox";
@@ -20,7 +20,7 @@ import { useTransactions } from "@/hooks/use-transactions";
 import { listItem } from "@/lib/motion";
 
 export default function GroupOverviewPage() {
-  const { groupId, group, members, membersById, me, isAdmin, positions, pending, summary } = useGroup();
+  const { groupId, group, members, membersById, me, positions, pending, summary } = useGroup();
   const recent = useTransactions(groupId, 5, "created");
   const { items: outboxItems } = useOutbox();
   const [paying, setPaying] = useState<{ settlement: Settlement; mode: "claim" | "receive" } | null>(null);
@@ -29,83 +29,115 @@ export default function GroupOverviewPage() {
   const open = group?.status === "open";
   const queued = outboxItems.filter((i) => i.groupId === groupId);
 
-  // Temuan utama untukku: transfer pending yang melibatkanku, atau pratinjau settle up.
-  const finding = useMemo(() => {
-    if (!me) return null;
-    const mine = pending.filter((s) => isParty(s, me.id));
-    const biggest = (list: Settlement[]) => list.sort((a, b) => b.amount - a.amount)[0];
-    const name = (id: string) => membersById.get(id)?.displayName ?? "Anggota";
-    // Urutan: yang butuh tindakanku dulu (konfirmasi, lalu bayar), baru yang menunggu orang lain.
-    const toConfirm = biggest(mine.filter((s) => s.toMember === me.id && s.status === "claimed"));
-    const toPay = biggest(mine.filter((s) => s.fromMember === me.id && s.status === "pending"));
-    const awaiting = biggest(mine.filter((s) => s.fromMember === me.id && s.status === "claimed"));
-    const owed = biggest(mine.filter((s) => s.toMember === me.id && s.status === "pending"));
-    if (toConfirm) return `${name(toConfirm.fromMember)} bilang sudah transfer ${formatRupiah(toConfirm.amount)} — cek lalu konfirmasi di Settle up.`;
-    if (toPay) return `Transfer ${formatRupiah(toPay.amount)} ke ${name(toPay.toMember)}, lalu tekan Lunasi.`;
-    if (awaiting) return `Menunggu ${name(awaiting.toMember)} mengonfirmasi transfer ${formatRupiah(awaiting.amount)} darimu.`;
-    if (owed) return `${name(owed.fromMember)} masih perlu transfer ${formatRupiah(owed.amount)} ke kamu.`;
-    if (myPosition !== 0 && summary) {
-      try {
-        const preview = settleBalances(summary.balances, members.map((m) => m.id)).filter((t) => isParty(t, me.id));
-        if (preview.length > 0) {
-          const t = preview[0]!;
-          return t.fromMember === me.id
-            ? `Bila di-settle sekarang, kamu transfer ${formatRupiah(t.amount)} ke ${name(t.toMember)}.`
-            : `Bila di-settle sekarang, ${name(t.fromMember)} transfer ${formatRupiah(t.amount)} ke kamu.`;
-        }
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  }, [me, pending, membersById, myPosition, summary, members]);
-
   const headline =
     myPosition > 0 ? "Kamu akan menerima" : myPosition < 0 ? "Kamu perlu membayar" : "Kamu sudah impas";
+  const positionNote =
+    myPosition > 0
+      ? "Total yang akan kamu terima"
+      : myPosition < 0
+        ? "Total yang perlu kamu transfer"
+        : "Tidak ada utang atau piutang";
+  const pendingTotal = pending.reduce((sum, s) => sum + s.amount, 0);
+  const claimedCount = pending.filter((s) => s.status === "claimed").length;
+  const unclaimed = members.filter((m) => m.uid === null).length;
+
+  // Transaksi di antrean offline tampil lebih dulu, lalu yang sudah tersimpan di server.
+  const queuedRows: TableTransaction[] = queued.map((item) => ({
+    id: item.id,
+    title: item.input.title,
+    total: item.input.total,
+    payers: item.input.payers,
+    splits: [],
+    split: item.input.split,
+    occurredAt: item.input.occurredAt ?? "",
+    pending: item.status === "failed" ? "failed" : "waiting",
+  }));
+  const savedRows: RowTransaction[] = (recent.data ?? []).filter((tx) => !queued.some((q) => q.id === tx.id));
+  const hasRows = queuedRows.length + savedRows.length > 0;
 
   const payingFrom = paying ? membersById.get(paying.settlement.fromMember) : undefined;
   const payingTo = paying ? membersById.get(paying.settlement.toMember) : undefined;
-  const meId = me?.id ?? null;
-  const actsAsRecipient = (s: Settlement) => s.toMember === meId || (isAdmin && !membersById.get(s.toMember)?.uid);
 
   return (
     <PageTransition>
-      <h1 className="sr-only">Ringkasan {group?.name}</h1>
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:items-start md:gap-6">
-        {/* Kolom kiri: jawaban utama (posisiku) dan elemen khas (saldo semua anggota). */}
-        <div className="flex min-w-0 flex-col gap-5 md:col-span-7 md:gap-6">
-          {/* Jawaban utama: posisiku. Angka terbesar di layar. */}
-          <section className="flex flex-col gap-5 rounded-card border bg-card p-5 md:p-6" aria-labelledby="posisi">
-            <div className="flex flex-col gap-1.5">
-              <p id="posisi" className="text-sm font-medium text-muted-foreground">
-                {headline}
-              </p>
-              <MoneyChange
-                value={Math.abs(myPosition)}
-                signed={false}
-                tone={myPosition > 0 ? "positive" : myPosition < 0 ? "negative" : "neutral"}
-                className="text-[2.125rem] leading-none font-bold tracking-[-0.03em]"
-              />
-              {finding && <p className="mt-2 text-[0.9375rem] text-pretty">{finding}</p>}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {open && (
-                <Button asChild>
-                  <Link href={`/groups/${groupId}/transaksi/baru`} transitionTypes={["nav-forward"]}>
-                    <PlusIcon /> Tambah pengeluaran
-                  </Link>
-                </Button>
-              )}
-              <Button asChild variant="secondary">
-                <Link href={`/groups/${groupId}/settle`} transitionTypes={["nav-tab"]}>
-                  <ArrowLeftRightIcon /> Lihat transfer
-                </Link>
-              </Button>
-            </div>
-          </section>
+      <div className="flex flex-col gap-4">
+        <header className="sr-only lg:not-sr-only lg:flex lg:flex-col lg:gap-1">
+          <h1 className="text-[1.625rem] leading-tight font-bold tracking-[-0.03em]">{group?.name}</h1>
+          {group && (
+            <p className="text-sm text-muted-foreground">
+              {members.length} anggota ·{" "}
+              {group.roundCount > 0 ? `sudah ${group.roundCount} kali settle up` : "belum pernah settle up"}
+            </p>
+          )}
+        </header>
 
-          {/* Elemen khas: posisi semua anggota dari garis nol. */}
-          <Panel title="Saldo grup">
+        {/* Angka utama: posisiku (terbesar di ponsel), lalu yang belum lunas dan anggota. */}
+        <section aria-labelledby="posisi" className="grid grid-cols-2 gap-px overflow-hidden rounded-card border bg-border lg:grid-cols-3">
+          <div className="col-span-2 flex flex-col gap-1.5 bg-card p-4.5 lg:col-span-1 lg:p-5">
+            <p id="posisi" className="text-sm font-semibold text-muted-foreground">
+              {headline}
+            </p>
+            <MoneyChange
+              value={Math.abs(myPosition)}
+              signed={false}
+              tone={myPosition > 0 ? "positive" : myPosition < 0 ? "negative" : "neutral"}
+              className="text-[2.5rem] leading-none font-bold tracking-[-0.04em] lg:text-[1.75rem] lg:tracking-[-0.03em]"
+            />
+            <p className="text-[0.8125rem] text-muted-foreground">{positionNote}</p>
+          </div>
+          <Link
+            href={`/groups/${groupId}/settle`}
+            transitionTypes={["nav-tab"]}
+            className="flex flex-col gap-1 bg-card p-4.5 transition-colors hover:bg-raised lg:gap-1.5 lg:p-5"
+          >
+            <span className="text-xs font-semibold text-muted-foreground lg:text-sm">Belum lunas</span>
+            <Money value={pendingTotal} className="text-base font-bold lg:text-[1.75rem] lg:leading-none lg:tracking-[-0.03em]" />
+            <span className="text-xs text-muted-foreground lg:text-[0.8125rem]">
+              {pending.length} transfer
+              {claimedCount > 0 && ` · ${claimedCount} menunggu konfirmasi`}
+            </span>
+          </Link>
+          <Link
+            href={`/groups/${groupId}/anggota`}
+            transitionTypes={["nav-tab"]}
+            className="flex flex-col gap-1 bg-card p-4.5 transition-colors hover:bg-raised lg:gap-1.5 lg:p-5"
+          >
+            <span className="text-xs font-semibold text-muted-foreground lg:text-sm">Anggota</span>
+            <span className="money text-base font-bold lg:text-[1.75rem] lg:leading-none lg:tracking-[-0.03em]">{members.length} orang</span>
+            <span className="text-xs text-muted-foreground lg:text-[0.8125rem]">
+              {unclaimed > 0 ? `${unclaimed} belum bergabung` : "Semua sudah bergabung"}
+            </span>
+          </Link>
+        </section>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start">
+          {/* Ponsel: langkah berikutnya dulu. Desktop: saldo di kiri, langkah berikutnya di kanan. */}
+          <div className="lg:order-2">
+            <NextTransferCard
+              groupId={groupId}
+              me={me}
+              pending={pending}
+              membersById={membersById}
+              members={members}
+              balances={summary?.balances}
+              myPosition={myPosition}
+              onPay={(settlement) => setPaying({ settlement, mode: "claim" })}
+              onReceive={(settlement) => setPaying({ settlement, mode: "receive" })}
+            />
+          </div>
+
+          <Panel
+            title="Saldo grup"
+            className="lg:order-1"
+            action={
+              members.length > 1 && (
+                <span aria-hidden className="text-xs font-semibold text-muted-foreground">
+                  ← perlu membayar · akan menerima →
+                </span>
+              )
+            }
+            bodyClassName="pt-1.5 pb-3"
+          >
             {members.length <= 1 ? (
               <EmptyState
                 title="Baru kamu sendiri di sini"
@@ -125,74 +157,23 @@ export default function GroupOverviewPage() {
           </Panel>
         </div>
 
-        {/* Kolom kanan: yang butuh tindakan, lalu catatan terbaru. Kartu setinggi isinya. */}
-        <div className="flex min-w-0 flex-col gap-5 md:col-span-5 md:gap-6">
-          {/* Transfer yang menunggu: butuh tindakan. */}
-          <Panel
-            title={`Belum lunas${pending.length ? ` · ${pending.length}` : ""}`}
-            action={
-              pending.length > 4 ? (
-                <Link href={`/groups/${groupId}/settle`} transitionTypes={["nav-tab"]} className="text-sm font-semibold text-primary">
-                  Lihat semua
-                </Link>
-              ) : undefined
-            }
-          >
-            {pending.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Tidak ada transfer yang menunggu. Saldo putaran berjalan bisa di-settle kapan saja.</p>
-            ) : (
-              <ul className="-my-3 divide-y divide-rule">
-                <AnimatePresence initial={false}>
-                  {pending.slice(0, 4).map((s) => (
-                    <motion.li key={s.id} layout variants={listItem} initial="initial" animate="animate" exit="exit">
-                      <TransferRow
-                        from={membersById.get(s.fromMember)}
-                        to={membersById.get(s.toMember)}
-                        amount={s.amount}
-                        meId={me?.id ?? null}
-                        meta={s.status === "claimed" ? "Menunggu konfirmasi penerima" : `Putaran ${s.roundNumber}`}
-                        actions={
-                          s.status === "claimed" ? (
-                            actsAsRecipient(s) ? (
-                              <Button size="sm" asChild>
-                                <Link href={`/groups/${groupId}/settle`} transitionTypes={["nav-tab"]}>
-                                  Konfirmasi
-                                </Link>
-                              </Button>
-                            ) : undefined
-                          ) : s.fromMember === meId ? (
-                            <Button size="sm" variant="secondary" onClick={() => setPaying({ settlement: s, mode: "claim" })}>
-                              Lunasi
-                            </Button>
-                          ) : actsAsRecipient(s) ? (
-                            <Button size="sm" variant="secondary" onClick={() => setPaying({ settlement: s, mode: "receive" })}>
-                              Tandai diterima
-                            </Button>
-                          ) : undefined
-                        }
-                      />
-                    </motion.li>
-                  ))}
-                </AnimatePresence>
-              </ul>
-            )}
-          </Panel>
-
-          <Panel
-            title="Baru dicatat"
-            action={
-              <Link href={`/groups/${groupId}/transaksi`} transitionTypes={["nav-tab"]} className="text-sm font-semibold text-primary">
-                Lihat semua
-              </Link>
-            }
-          >
-            {recent.loading && !recent.data ? (
-              <div className="flex flex-col gap-3">
-                {[0, 1, 2].map((i) => (
-                  <span key={i} className="block h-14 animate-pulse rounded-xl bg-muted" />
-                ))}
-              </div>
-            ) : (recent.data?.length ?? 0) === 0 && queued.length === 0 ? (
+        <section aria-labelledby="baru-dicatat" className="overflow-hidden rounded-card border bg-card">
+          <div className="flex items-center justify-between gap-3 border-b px-4.5 py-3.5 lg:px-5">
+            <h2 id="baru-dicatat" className="text-[0.9375rem] font-bold">
+              Baru dicatat
+            </h2>
+            <Link href={`/groups/${groupId}/transaksi`} transitionTypes={["nav-tab"]} className="text-sm font-bold text-primary">
+              Lihat semua
+            </Link>
+          </div>
+          {recent.loading && !recent.data ? (
+            <div className="flex flex-col gap-3 p-4.5">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="block h-12 animate-pulse rounded-xl bg-muted" />
+              ))}
+            </div>
+          ) : !hasRows ? (
+            <div className="p-4.5">
               <EmptyState
                 title="Belum ada pengeluaran"
                 action={
@@ -207,48 +188,49 @@ export default function GroupOverviewPage() {
               >
                 Catat siapa bayar, berapa, dan dibagi ke siapa. Tally yang menghitung sisanya.
               </EmptyState>
-            ) : (
-              <ul className="flex flex-col">
+            </div>
+          ) : (
+            <>
+              <ul className="flex flex-col px-4.5 py-1.5 lg:hidden">
                 <AnimatePresence initial={false}>
-                  {queued.map((item) => (
-                    <motion.li key={item.id} layout variants={listItem} initial="initial" animate="animate" exit="exit">
+                  {queuedRows.map(({ pending: state, ...tx }) => (
+                    <motion.li key={tx.id} layout variants={listItem} initial="initial" animate="animate" exit="exit">
                       <TransactionRow
-                        tx={{
-                          id: item.id,
-                          title: item.input.title,
-                          total: item.input.total,
-                          payers: item.input.payers,
-                          splits: [],
-                          split: item.input.split,
-                          occurredAt: item.input.occurredAt ?? "",
-                        }}
+                        tx={tx}
                         groupId={groupId}
                         membersById={membersById}
                         memberCount={members.length}
                         meId={me?.id ?? null}
-                        pending={item.status === "failed" ? "failed" : "waiting"}
+                        pending={state}
                       />
                     </motion.li>
                   ))}
-                  {recent.data
-                    ?.filter((tx) => !queued.some((q) => q.id === tx.id))
-                    .map((tx) => (
-                      <motion.li key={tx.id} layout variants={listItem} initial="initial" animate="animate" exit="exit">
-                        <TransactionRow
-                          tx={tx}
-                          groupId={groupId}
-                          membersById={membersById}
-                          memberCount={members.length}
-                          meId={me?.id ?? null}
-                          showDate
-                        />
-                      </motion.li>
-                    ))}
+                  {savedRows.map((tx) => (
+                    <motion.li key={tx.id} layout variants={listItem} initial="initial" animate="animate" exit="exit">
+                      <TransactionRow
+                        tx={tx}
+                        groupId={groupId}
+                        membersById={membersById}
+                        memberCount={members.length}
+                        meId={me?.id ?? null}
+                        showDate
+                      />
+                    </motion.li>
+                  ))}
                 </AnimatePresence>
               </ul>
-            )}
-          </Panel>
-        </div>
+              <div className="hidden lg:block">
+                <TransactionTable
+                  rows={[...queuedRows, ...savedRows]}
+                  groupId={groupId}
+                  membersById={membersById}
+                  memberCount={members.length}
+                  meId={me?.id ?? null}
+                />
+              </div>
+            </>
+          )}
+        </section>
       </div>
 
       {paying && (
