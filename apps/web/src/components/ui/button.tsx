@@ -13,7 +13,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        default:
+          "bg-primary text-primary-foreground shadow-[0_1px_2px_rgb(23_6_100/0.12),0_6px_14px_-6px_rgb(91_91_214/0.55)] hover:bg-primary/90",
+        // Aksi penting kedua yang tidak boleh bersaing dengan indigo, mis. "Lunasi" di kartu transfer.
+        strong: "bg-foreground text-background hover:bg-foreground/90",
         outline:
           "border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground aria-expanded:bg-accent",
         secondary:

@@ -267,3 +267,33 @@ perlu membayar), di `components/money/balance-bars.tsx`.
 - Perubahan saldo: nilai akhir langsung tampil, lalu sorotan opacity + chip selisih (`+Rp50.000`) —
   angka tidak "berlari".
 - Reduced motion: bertingkat — geser/skala dibuang, fade ≤ 150 ms dipertahankan.
+
+---
+
+## Redesign v2 (2026-10-30) — gaya bersih ala AuthKit
+
+Bagian ini **menggantikan** baris "Warna tombol utama", "Radius", dan "Gelap netral" di tabel
+"Penyesuaian Tally" di atas. Sumber visual: kanvas desain "Tally Redesign" (kolom "Sesudah v2"),
+terinspirasi gaya halaman AuthKit (WorkOS) — hanya gayanya, bukan merek atau isinya.
+Token final tetap di `apps/web/src/app/globals.css`.
+
+| Hal | Sebelumnya | v2 | Alasan |
+| --- | --- | --- | --- |
+| Tombol utama | Hijau `#047857` | **Indigo `#5B5BD6`** + teks putih (5,4:1) | Hijau sudah berarti "akan menerima". Tombol dan uang tidak boleh berbagi warna. |
+| Uang | `#047857` / `#DC2626` | Menerima `#0F7B53`, membayar `#C9372C` (≥ 5:1 di putih) | Tetap hijau/merah, selalu disertai tanda +/− dan arah batang (bukan warna saja). |
+| Latar & garis | Slate `#F8FAFC`, garis mint `#E1F2ED` | Latar `#F9F9FB`, kartu putih, garis tipis `#E8E8EC` | Netral, tidak bersaing dengan warna uang. |
+| Status terpilih | `bg-secondary` hijau pucat | `brand-soft #EDEEFE` + `brand-ink #3E3EB0` | Chip, tab aktif, label "kamu". |
+| Aksi kedua yang kuat | — | Varian tombol `strong` (tinta gelap) | Mis. "Sudah transfer · Lunasi", agar tidak ada dua tombol indigo bersaing. |
+| Radius | Kartu 20px | Kartu 16px, kontrol 8–12px, tombol pil | Lebih rapat, cocok dengan garis tipis. |
+| Navigasi desktop | Rail ikon 64px + tab di bawah header | **Sidebar 248px** (≥ lg): grup aktif, menu grup, grup lain, akun; bar atas berisi jejak + "Catat pengeluaran" | Satu layar penuh di PC tanpa terpotong. |
+| Navigasi ponsel | 4 tab + tombol + bulat | 4 tab + pil **"Catat"** di tengah, badge jumlah transfer milikku di Settle up | Label teks lebih jelas daripada ikon +. Berlaku di bawah lg (termasuk tablet). |
+| Dashboard | Kartu posisi + daftar "Belum lunas" | Strip angka (posisi · belum lunas · anggota), kartu **Transfer berikutnya** (rekening + Lunasi), saldo grup, tabel transaksi (PC) / daftar (ponsel) | Satu langkah berikutnya yang jelas; daftar lengkap tetap di Settle up. |
+| Form catat | Satu kolom | PC: formulir kiri, pratinjau + Simpan kanan (menempel) | Hasil hitungan selalu terlihat saat mengisi. |
+| Landing | Judul rata kiri, struk interaktif di hero | Judul rata tengah dua kalimat, tumpukan kartu UI di depan cahaya bergaris (`.glow-stripes`), grid fitur garis tipis, bento 2×2 dengan contoh UI | Struk interaktif tetap ada di bagian "Coba sendiri". |
+
+**Mode gelap:** tetap gelap netral (`#111113`), indigo dinaikkan ke `#9B9EF0` dengan teks gelap,
+cahaya bergaris diredupkan (opacity 0,18).
+
+**Biaya Firestore baru:** sidebar memakai query "grup saya" yang sama dengan halaman Grup saya
+(maks 50 dokumen). SDK berbagi listener untuk query identik, jadi di halaman itu tidak ada
+pembacaan tambahan; di halaman grup ada satu listener ≤ 50 dokumen grup (+1 per perubahan).

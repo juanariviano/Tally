@@ -43,7 +43,7 @@ export function PageHeader({
   );
 }
 
-/** Kartu datar: putih, radius 20px, garis 1px, tanpa bayangan (gaya pastel-consumer). */
+/** Kartu datar: putih, radius 16px, garis tipis 1px, tanpa bayangan (gaya v2). */
 export function Panel({
   title,
   action,
@@ -61,7 +61,7 @@ export function Panel({
     <section className={cn("rounded-card border bg-card text-card-foreground", className)}>
       {(title || action) && (
         <div className="flex items-center justify-between gap-3 px-5 pt-4">
-          {title && <h2 className="text-base font-semibold">{title}</h2>}
+          {title && <h2 className="text-[0.9375rem] font-bold">{title}</h2>}
           {action}
         </div>
       )}
