@@ -258,400 +258,416 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
   const payerSum = (values.payerIds ?? []).reduce((s, id) => s + digitsToAmount(values.payerAmounts?.[id] ?? ""), 0);
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
-      {/* Nominal & judul — dua hal yang paling sering diisi, paling atas. */}
-      <section className="flex flex-col gap-4 rounded-card border bg-card p-5">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="tx-total" className="text-sm text-muted-foreground">
-            {values.splitMode === "itemized" ? "Total di struk (termasuk PB1 & service)" : "Jumlah"}
-          </Label>
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start"
+      noValidate
+    >
+      {/*
+       * Ponsel: satu kolom, urutan lewat `order-*`. Desktop: formulir di kiri, pratinjau bagian
+       * tiap orang + tombol simpan di kanan (menempel saat digulir). Pembungkus `contents` di
+       * ponsel membuat anak-anaknya ikut flex milik <form>.
+       */}
+      <div className="contents lg:flex lg:flex-col lg:gap-4">
+        {/* Nominal & judul — dua hal yang paling sering diisi, paling atas. */}
+        <section className="order-1 flex flex-col gap-4 rounded-card border bg-card p-4.5 lg:p-5">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="tx-total" className="text-sm text-muted-foreground">
+              {values.splitMode === "itemized" ? "Total di struk (termasuk PB1 & service)" : "Jumlah"}
+            </Label>
+            <Controller
+              control={control}
+              name="total"
+              render={({ field }) => (
+                <AmountInput
+                  id="tx-total"
+                  size="lg"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  placeholder={values.splitMode === "itemized" && subtotal ? String(subtotal) : "0"}
+                  autoFocus={!editing}
+                />
+              )}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="tx-title" className="text-sm text-muted-foreground">
+              Untuk apa?
+            </Label>
+            <Input
+              id="tx-title"
+              maxLength={LIMITS.titleMax}
+              placeholder="mis. Nasi padang 85rb"
+              autoComplete="off"
+              enterKeyHint="done"
+              {...register("title", { onBlur: applyQuickEntry })}
+            />
+            <p className="text-xs text-muted-foreground">Ketik satu kalimat seperti “Bensin 150rb” — nominalnya terisi otomatis.</p>
+          </div>
+          {!editing && (
+            <div className="flex flex-wrap items-center gap-3">
+              <ReceiptScanButton groupId={groupId} onScanned={applyScan} />
+            </div>
+          )}
+          <AnimatePresence>
+            {scan && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0, transition: { duration: DURATION.base, ease: EASE_OUT } }}
+                exit={{ opacity: 0 }}
+                className={cn(
+                  "flex flex-col gap-1.5 rounded-xl px-4 py-3 text-sm",
+                  scan.needsReview ? "border border-warning-line bg-warning-soft text-warning-ink" : "bg-positive-soft text-positive-ink",
+                )}
+                role="status"
+              >
+                <p className="flex items-center gap-2 font-semibold">
+                  {scan.needsReview ? <TriangleAlertIcon className="size-4" /> : <CheckCircle2Icon className="size-4" />}
+                  {scan.needsReview ? "Periksa lagi hasil scan" : "Struk terbaca"}
+                </p>
+                <p className="money">
+                  Subtotal {formatRupiah(scan.receipt.subtotal)} · Pajak {formatRupiah(scan.receipt.tax)} · Service{" "}
+                  {formatRupiah(scan.receipt.service)}
+                  {scan.receipt.discount ? ` · Diskon ${formatRupiah(scan.receipt.discount)}` : ""} · Total{" "}
+                  {formatRupiah(scan.receipt.total)}
+                </p>
+                {scan.issues.map((issue) => (
+                  <p key={issue}>{issue}</p>
+                ))}
+                <p className="text-xs opacity-80">Sisa kuota scan hari ini: {scan.remainingToday}</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </section>
+
+        {/* Siapa membayar */}
+        <Panel
+          className="order-2"
+          title="Dibayar oleh"
+          action={
+            <label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+              Beberapa orang
+              <Controller
+                control={control}
+                name="multiPayer"
+                render={({ field }) => <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Dibayar beberapa orang" />}
+              />
+            </label>
+          }
+        >
           <Controller
             control={control}
-            name="total"
+            name="payerIds"
             render={({ field }) => (
-              <AmountInput
-                id="tx-total"
-                size="lg"
-                value={field.value}
-                onValueChange={field.onChange}
-                placeholder={values.splitMode === "itemized" && subtotal ? String(subtotal) : "0"}
-                autoFocus={!editing}
+              <MemberChips
+                ariaLabel="Pilih pembayar"
+                members={members}
+                selected={field.value}
+                onChange={field.onChange}
+                meId={meId}
+                single={!values.multiPayer}
               />
             )}
           />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="tx-title" className="text-sm text-muted-foreground">
-            Untuk apa?
-          </Label>
-          <Input
-            id="tx-title"
-            maxLength={LIMITS.titleMax}
-            placeholder="mis. Nasi padang 85rb"
-            autoComplete="off"
-            enterKeyHint="done"
-            {...register("title", { onBlur: applyQuickEntry })}
-          />
-          <p className="text-xs text-muted-foreground">Ketik satu kalimat seperti “Bensin 150rb” — nominalnya terisi otomatis.</p>
-        </div>
-        {!editing && (
-          <div className="flex flex-wrap items-center gap-3">
-            <ReceiptScanButton groupId={groupId} onScanned={applyScan} />
-          </div>
-        )}
-        <AnimatePresence>
-          {scan && (
-            <motion.div
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0, transition: { duration: DURATION.base, ease: EASE_OUT } }}
-              exit={{ opacity: 0 }}
-              className={cn(
-                "flex flex-col gap-1.5 rounded-xl px-4 py-3 text-sm",
-                scan.needsReview ? "border border-warning-line bg-warning-soft text-warning-ink" : "bg-positive-soft text-positive-ink",
-              )}
-              role="status"
-            >
-              <p className="flex items-center gap-2 font-semibold">
-                {scan.needsReview ? <TriangleAlertIcon className="size-4" /> : <CheckCircle2Icon className="size-4" />}
-                {scan.needsReview ? "Periksa lagi hasil scan" : "Struk terbaca"}
-              </p>
-              <p className="money">
-                Subtotal {formatRupiah(scan.receipt.subtotal)} · Pajak {formatRupiah(scan.receipt.tax)} · Service{" "}
-                {formatRupiah(scan.receipt.service)}
-                {scan.receipt.discount ? ` · Diskon ${formatRupiah(scan.receipt.discount)}` : ""} · Total{" "}
-                {formatRupiah(scan.receipt.total)}
-              </p>
-              {scan.issues.map((issue) => (
-                <p key={issue}>{issue}</p>
-              ))}
-              <p className="text-xs opacity-80">Sisa kuota scan hari ini: {scan.remainingToday}</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </section>
-
-      {/* Siapa membayar */}
-      <Panel
-        title="Dibayar oleh"
-        action={
-          <label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            Beberapa orang
-            <Controller
-              control={control}
-              name="multiPayer"
-              render={({ field }) => <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Dibayar beberapa orang" />}
-            />
-          </label>
-        }
-      >
-        <Controller
-          control={control}
-          name="payerIds"
-          render={({ field }) => (
-            <MemberChips
-              ariaLabel="Pilih pembayar"
-              members={members}
-              selected={field.value}
-              onChange={field.onChange}
-              meId={meId}
-              single={!values.multiPayer}
-            />
-          )}
-        />
-        <AnimatePresence initial={false}>
-          {values.multiPayer && (values.payerIds?.length ?? 0) > 0 && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="mt-4 flex flex-col gap-3"
-            >
-              {(values.payerIds ?? []).map((id) => {
-                const m = membersById.get(id);
-                if (!m) return null;
-                return (
-                  <div key={id} className="flex items-center gap-3">
-                    <MemberAvatar member={m} size="sm" />
-                    <span className="w-24 truncate text-sm font-medium">{id === meId ? "Kamu" : m.displayName}</span>
-                    <Controller
-                      control={control}
-                      name={`payerAmounts.${id}`}
-                      render={({ field }) => (
-                        <AmountInput value={field.value ?? ""} onValueChange={field.onChange} className="flex-1" aria-label={`Dibayar ${m.displayName}`} />
-                      )}
-                    />
-                  </div>
-                );
-              })}
-              <RemainingHint target={draft.total} sum={payerSum} label="dibayar" />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </Panel>
-
-      {/* Cara membagi */}
-      <Panel title="Dibagi">
-        <div className="flex flex-col gap-4">
-          <Controller
-            control={control}
-            name="splitMode"
-            render={({ field }) => (
-              <Segmented ariaLabel="Cara membagi" value={field.value} onChange={field.onChange} options={SPLIT_OPTIONS} />
-            )}
-          />
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={values.splitMode}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0, transition: { duration: DURATION.base, ease: EASE_OUT } }}
-              exit={{ opacity: 0, transition: { duration: DURATION.fast } }}
-              className="flex flex-col gap-3"
-            >
-              <p className="text-sm text-muted-foreground">{SPLIT_HELP[values.splitMode]}</p>
-
-              {values.splitMode === "equal" && (
-                <>
-                  <Controller
-                    control={control}
-                    name="equalIds"
-                    render={({ field }) => (
-                      <MemberChips ariaLabel="Dibagi ke" members={members} selected={field.value} onChange={field.onChange} meId={meId} />
-                    )}
-                  />
-                  <div className="flex gap-2">
-                    <Button type="button" size="xs" variant="ghost" onClick={() => setValue("equalIds", memberOrder)}>
-                      <UsersRoundIcon /> Semua
-                    </Button>
-                  </div>
-                </>
-              )}
-
-              {values.splitMode === "specific" && (
-                <Controller
-                  control={control}
-                  name="specificId"
-                  render={({ field }) => (
-                    <MemberChips
-                      ariaLabel="Ditanggung oleh"
-                      members={members}
-                      selected={[field.value]}
-                      onChange={(ids) => field.onChange(ids[0] ?? "")}
-                      meId={meId}
-                      single
-                    />
-                  )}
-                />
-              )}
-
-              {values.splitMode === "exact" && (
-                <div className="flex flex-col gap-3">
-                  {members.map((m) => (
-                    <div key={m.id} className="flex items-center gap-3">
+          <AnimatePresence initial={false}>
+            {values.multiPayer && (values.payerIds?.length ?? 0) > 0 && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="mt-4 flex flex-col gap-3"
+              >
+                {(values.payerIds ?? []).map((id) => {
+                  const m = membersById.get(id);
+                  if (!m) return null;
+                  return (
+                    <div key={id} className="flex items-center gap-3">
                       <MemberAvatar member={m} size="sm" />
-                      <span className="w-24 truncate text-sm font-medium">{m.id === meId ? "Kamu" : m.displayName}</span>
+                      <span className="w-24 truncate text-sm font-medium">{id === meId ? "Kamu" : m.displayName}</span>
                       <Controller
                         control={control}
-                        name={`exactAmounts.${m.id}`}
+                        name={`payerAmounts.${id}`}
                         render={({ field }) => (
-                          <AmountInput value={field.value ?? ""} onValueChange={field.onChange} className="flex-1" aria-label={`Bagian ${m.displayName}`} />
+                          <AmountInput value={field.value ?? ""} onValueChange={field.onChange} className="flex-1" aria-label={`Dibayar ${m.displayName}`} />
                         )}
                       />
                     </div>
-                  ))}
-                  <RemainingHint target={draft.total} sum={exactSum} label="terbagi" />
-                </div>
-              )}
+                  );
+                })}
+                <RemainingHint target={draft.total} sum={payerSum} label="dibayar" />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </Panel>
 
-              {values.splitMode === "itemized" && (
-                <div className="flex flex-col gap-3">
-                  <ul className="flex flex-col gap-3">
-                    <AnimatePresence initial={false}>
-                      {items.fields.map((field, index) => (
-                        <motion.li
-                          key={field.key}
-                          layout
-                          variants={listItem}
-                          initial="initial"
-                          animate="animate"
-                          exit="exit"
-                          className="flex flex-col gap-3 rounded-2xl bg-raised p-3"
-                        >
-                          <div className="flex items-center gap-2">
-                            <Input
-                              aria-label={`Nama item ${index + 1}`}
-                              placeholder="Nama item"
-                              className="flex-1"
-                              {...register(`items.${index}.name`)}
-                            />
+        {/* Cara membagi */}
+        <Panel className="order-3" title="Dibagi">
+          <div className="flex flex-col gap-4">
+            <Controller
+              control={control}
+              name="splitMode"
+              render={({ field }) => (
+                <Segmented ariaLabel="Cara membagi" value={field.value} onChange={field.onChange} options={SPLIT_OPTIONS} />
+              )}
+            />
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={values.splitMode}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0, transition: { duration: DURATION.base, ease: EASE_OUT } }}
+                exit={{ opacity: 0, transition: { duration: DURATION.fast } }}
+                className="flex flex-col gap-3"
+              >
+                <p className="text-sm text-muted-foreground">{SPLIT_HELP[values.splitMode]}</p>
+
+                {values.splitMode === "equal" && (
+                  <>
+                    <Controller
+                      control={control}
+                      name="equalIds"
+                      render={({ field }) => (
+                        <MemberChips ariaLabel="Dibagi ke" members={members} selected={field.value} onChange={field.onChange} meId={meId} />
+                      )}
+                    />
+                    <div className="flex gap-2">
+                      <Button type="button" size="xs" variant="ghost" onClick={() => setValue("equalIds", memberOrder)}>
+                        <UsersRoundIcon /> Semua
+                      </Button>
+                    </div>
+                  </>
+                )}
+
+                {values.splitMode === "specific" && (
+                  <Controller
+                    control={control}
+                    name="specificId"
+                    render={({ field }) => (
+                      <MemberChips
+                        ariaLabel="Ditanggung oleh"
+                        members={members}
+                        selected={[field.value]}
+                        onChange={(ids) => field.onChange(ids[0] ?? "")}
+                        meId={meId}
+                        single
+                      />
+                    )}
+                  />
+                )}
+
+                {values.splitMode === "exact" && (
+                  <div className="flex flex-col gap-3">
+                    {members.map((m) => (
+                      <div key={m.id} className="flex items-center gap-3">
+                        <MemberAvatar member={m} size="sm" />
+                        <span className="w-24 truncate text-sm font-medium">{m.id === meId ? "Kamu" : m.displayName}</span>
+                        <Controller
+                          control={control}
+                          name={`exactAmounts.${m.id}`}
+                          render={({ field }) => (
+                            <AmountInput value={field.value ?? ""} onValueChange={field.onChange} className="flex-1" aria-label={`Bagian ${m.displayName}`} />
+                          )}
+                        />
+                      </div>
+                    ))}
+                    <RemainingHint target={draft.total} sum={exactSum} label="terbagi" />
+                  </div>
+                )}
+
+                {values.splitMode === "itemized" && (
+                  <div className="flex flex-col gap-3">
+                    <ul className="flex flex-col gap-3">
+                      <AnimatePresence initial={false}>
+                        {items.fields.map((field, index) => (
+                          <motion.li
+                            key={field.key}
+                            layout
+                            variants={listItem}
+                            initial="initial"
+                            animate="animate"
+                            exit="exit"
+                            className="flex flex-col gap-3 rounded-2xl bg-raised p-3"
+                          >
+                            <div className="flex items-center gap-2">
+                              <Input
+                                aria-label={`Nama item ${index + 1}`}
+                                placeholder="Nama item"
+                                className="flex-1"
+                                {...register(`items.${index}.name`)}
+                              />
+                              <Controller
+                                control={control}
+                                name={`items.${index}.price`}
+                                render={({ field: priceField }) => (
+                                  <AmountInput
+                                    value={priceField.value}
+                                    onValueChange={priceField.onChange}
+                                    className="w-36"
+                                    aria-label={`Harga item ${index + 1}`}
+                                  />
+                                )}
+                              />
+                              <Button
+                                type="button"
+                                size="icon-sm"
+                                variant="ghost"
+                                aria-label={`Hapus item ${index + 1}`}
+                                onClick={() => items.remove(index)}
+                                disabled={items.fields.length === 1}
+                              >
+                                <Trash2Icon />
+                              </Button>
+                            </div>
                             <Controller
                               control={control}
-                              name={`items.${index}.price`}
-                              render={({ field: priceField }) => (
-                                <AmountInput
-                                  value={priceField.value}
-                                  onValueChange={priceField.onChange}
-                                  className="w-36"
-                                  aria-label={`Harga item ${index + 1}`}
-                                />
+                              name={`items.${index}.memberIds`}
+                              render={({ field: whoField }) => (
+                                <div role="group" aria-label={`Yang memesan item ${index + 1}`} className="flex flex-wrap gap-1.5">
+                                  {members.map((m) => (
+                                    <MemberChip
+                                      key={m.id}
+                                      member={m}
+                                      meId={meId}
+                                      selected={whoField.value.includes(m.id)}
+                                      onToggle={() =>
+                                        whoField.onChange(
+                                          whoField.value.includes(m.id)
+                                            ? whoField.value.filter((id) => id !== m.id)
+                                            : [...whoField.value, m.id],
+                                        )
+                                      }
+                                    />
+                                  ))}
+                                </div>
                               )}
                             />
-                            <Button
-                              type="button"
-                              size="icon-sm"
-                              variant="ghost"
-                              aria-label={`Hapus item ${index + 1}`}
-                              onClick={() => items.remove(index)}
-                              disabled={items.fields.length === 1}
-                            >
-                              <Trash2Icon />
-                            </Button>
-                          </div>
-                          <Controller
-                            control={control}
-                            name={`items.${index}.memberIds`}
-                            render={({ field: whoField }) => (
-                              <div role="group" aria-label={`Yang memesan item ${index + 1}`} className="flex flex-wrap gap-1.5">
-                                {members.map((m) => (
-                                  <MemberChip
-                                    key={m.id}
-                                    member={m}
-                                    meId={meId}
-                                    selected={whoField.value.includes(m.id)}
-                                    onToggle={() =>
-                                      whoField.onChange(
-                                        whoField.value.includes(m.id)
-                                          ? whoField.value.filter((id) => id !== m.id)
-                                          : [...whoField.value, m.id],
-                                      )
-                                    }
-                                  />
-                                ))}
-                              </div>
-                            )}
-                          />
-                        </motion.li>
-                      ))}
-                    </AnimatePresence>
-                  </ul>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="w-fit"
-                    onClick={() => items.append({ key: newId(), name: "", price: "", memberIds: [] })}
-                  >
-                    <PlusIcon /> Tambah item
-                  </Button>
-                  <div className="flex flex-col gap-1 rounded-xl bg-muted px-4 py-3 text-sm">
-                    <p className="flex justify-between">
-                      <span className="text-muted-foreground">Subtotal item</span>
-                      <Money value={subtotal} />
-                    </p>
-                    <p className="flex justify-between">
-                      <span className="text-muted-foreground">
-                        {draft.total >= subtotal ? "Pajak, service & biaya lain" : "Diskon"}
-                      </span>
-                      <Money value={Math.abs(draft.total - subtotal)} />
-                    </p>
-                    {multiplier !== null && Math.abs(multiplier - 1) > 0.0001 && (
-                      <p className="text-xs text-muted-foreground">
-                        Dibagi proporsional ke subtotal tiap orang (×{multiplier.toLocaleString("id-ID", { maximumFractionDigits: 3 })}).
+                          </motion.li>
+                        ))}
+                      </AnimatePresence>
+                    </ul>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-fit"
+                      onClick={() => items.append({ key: newId(), name: "", price: "", memberIds: [] })}
+                    >
+                      <PlusIcon /> Tambah item
+                    </Button>
+                    <div className="flex flex-col gap-1 rounded-xl bg-muted px-4 py-3 text-sm">
+                      <p className="flex justify-between">
+                        <span className="text-muted-foreground">Subtotal item</span>
+                        <Money value={subtotal} />
                       </p>
-                    )}
+                      <p className="flex justify-between">
+                        <span className="text-muted-foreground">
+                          {draft.total >= subtotal ? "Pajak, service & biaya lain" : "Diskon"}
+                        </span>
+                        <Money value={Math.abs(draft.total - subtotal)} />
+                      </p>
+                      {multiplier !== null && Math.abs(multiplier - 1) > 0.0001 && (
+                        <p className="text-xs text-muted-foreground">
+                          Dibagi proporsional ke subtotal tiap orang (×{multiplier.toLocaleString("id-ID", { maximumFractionDigits: 3 })}).
+                        </p>
+                      )}
+                    </div>
                   </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </Panel>
+
+        {/* Detail tambahan */}
+        <Panel className="order-5" title="Detail">
+          <div className="flex flex-col gap-4">
+            <Controller
+              control={control}
+              name="category"
+              render={({ field }) => (
+                <div role="radiogroup" aria-label="Kategori" className="flex flex-wrap gap-2">
+                  {TRANSACTION_CATEGORIES.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={field.value === c.id}
+                      onClick={() => field.onChange(c.id)}
+                      className={cn(
+                        "h-10 rounded-full border px-3.5 text-sm font-semibold transition-colors",
+                        field.value === c.id ? "border-primary bg-brand-soft text-brand-ink" : "bg-card text-muted-foreground hover:bg-accent/50",
+                      )}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
                 </div>
               )}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </Panel>
-
-      {/* Pratinjau — hasil perhitungan yang sama persis dengan yang disimpan server. */}
-      <Panel title="Bagian tiap orang">
-        {preview.ok ? (
-          <ul className="flex flex-col divide-y divide-rule">
-            {preview.built.splits.map((s) => {
-              const m = membersById.get(s.memberId);
-              return (
-                <li key={s.memberId} className="flex items-center gap-3 py-2.5">
-                  {m && <MemberAvatar member={m} size="sm" />}
-                  <span className="flex-1 truncate text-[0.9375rem]">{s.memberId === meId ? "Kamu" : m?.displayName}</span>
-                  <Money value={s.amount} className="font-semibold" />
-                </li>
-              );
-            })}
-            <li className="flex items-center justify-between pt-3 text-sm">
-              <span className="text-muted-foreground">Total</span>
-              <span className="flex items-center gap-1.5 font-semibold text-positive">
-                <CheckCircle2Icon className="size-4" /> <Money value={preview.built.total} />
-              </span>
-            </li>
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">{draft.total > 0 ? preview.message : "Isi jumlahnya dulu untuk melihat bagian tiap orang."}</p>
-        )}
-      </Panel>
-
-      {/* Detail tambahan */}
-      <Panel title="Detail">
-        <div className="flex flex-col gap-4">
-          <Controller
-            control={control}
-            name="category"
-            render={({ field }) => (
-              <div role="radiogroup" aria-label="Kategori" className="flex flex-wrap gap-2">
-                {TRANSACTION_CATEGORIES.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={field.value === c.id}
-                    onClick={() => field.onChange(c.id)}
-                    className={cn(
-                      "h-10 rounded-full border px-3.5 text-sm font-semibold transition-colors",
-                      field.value === c.id ? "border-primary bg-secondary text-secondary-foreground" : "bg-card text-muted-foreground hover:bg-accent/50",
-                    )}
-                  >
-                    {c.label}
-                  </button>
-                ))}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="tx-date">Tanggal</Label>
+                <Input id="tx-date" type="date" max={todayIso()} {...register("occurredAt")} />
               </div>
-            )}
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="tx-date">Tanggal</Label>
-              <Input id="tx-date" type="date" max={todayIso()} {...register("occurredAt")} />
-            </div>
-            <div className="flex flex-col gap-2 sm:col-span-2">
-              <Label htmlFor="tx-note">Catatan (opsional)</Label>
-              <Textarea id="tx-note" maxLength={LIMITS.noteMax} className="min-h-20 text-base" {...register("note")} />
+              <div className="flex flex-col gap-2 sm:col-span-2">
+                <Label htmlFor="tx-note">Catatan (opsional)</Label>
+                <Textarea id="tx-note" maxLength={LIMITS.noteMax} className="min-h-20 text-base" {...register("note")} />
+              </div>
             </div>
           </div>
+        </Panel>
+
+        <AnimatePresence>
+          {submitError && (
+            <motion.p
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="order-6 rounded-xl bg-negative-soft px-4 py-3 text-sm font-medium text-negative-ink"
+              role="alert"
+            >
+              {submitError}
+            </motion.p>
+          )}
+        </AnimatePresence>
+
+      </div>
+
+      <div className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-4">
+        {/* Pratinjau — hasil perhitungan yang sama persis dengan yang disimpan server. */}
+        <Panel className="order-4" title="Bagian tiap orang">
+          {preview.ok ? (
+            <ul className="flex flex-col divide-y divide-rule">
+              {preview.built.splits.map((s) => {
+                const m = membersById.get(s.memberId);
+                return (
+                  <li key={s.memberId} className="flex items-center gap-3 py-2.5">
+                    {m && <MemberAvatar member={m} size="sm" />}
+                    <span className="flex-1 truncate text-[0.9375rem]">{s.memberId === meId ? "Kamu" : m?.displayName}</span>
+                    <Money value={s.amount} className="font-semibold" />
+                  </li>
+                );
+              })}
+              <li className="flex items-center justify-between pt-3 text-sm">
+                <span className="text-muted-foreground">Total</span>
+                <span className="flex items-center gap-1.5 font-semibold text-positive">
+                  <CheckCircle2Icon className="size-4" /> <Money value={preview.built.total} />
+                </span>
+              </li>
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">{draft.total > 0 ? preview.message : "Isi jumlahnya dulu untuk melihat bagian tiap orang."}</p>
+          )}
+        </Panel>
+
+        {/* Bar simpan menempel di bawah (ponsel), di bawah pratinjau (desktop). */}
+        <div className="pb-safe order-7 sticky bottom-0 z-20 -mx-4 flex flex-col gap-2 border-t bg-card px-4 pt-2.5 pb-3 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0">
+          <p className="text-center text-xs text-muted-foreground">Tetap tersimpan walau sinyal hilang — dikirim begitu online.</p>
+          <Button type="submit" size="lg" className="w-full" disabled={formState.isSubmitting || !preview.ok}>
+            {formState.isSubmitting && <Spinner />}
+            {editing ? "Simpan perubahan" : "Simpan"}
+            {preview.ok && <span className="money opacity-90">· {formatRupiah(preview.built.total)}</span>}
+          </Button>
         </div>
-      </Panel>
-
-      <AnimatePresence>
-        {submitError && (
-          <motion.p
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className="rounded-xl bg-negative-soft px-4 py-3 text-sm font-medium text-negative-ink"
-            role="alert"
-          >
-            {submitError}
-          </motion.p>
-        )}
-      </AnimatePresence>
-
-      {/* Bar simpan menempel di bawah (ponsel), di akhir form (desktop). */}
-      <div className="pb-safe sticky bottom-0 z-20 -mx-4 border-t bg-background/95 px-4 pt-3 pb-3 md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
-        <Button type="submit" size="lg" className="w-full md:w-auto" disabled={formState.isSubmitting || !preview.ok}>
-          {formState.isSubmitting && <Spinner />}
-          {editing ? "Simpan perubahan" : "Simpan"}
-          {preview.ok && <span className="money opacity-90">· {formatRupiah(preview.built.total)}</span>}
-        </Button>
       </div>
     </form>
   );
