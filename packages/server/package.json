@@ -1,0 +1,31 @@
+{
+  "name": "@tally/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kode server Tally (Node + Firebase Admin SDK): adapter API, policies, services dalam transaksi Firestore, AI struk. Dipanggil Route Handler Next.js di apps/web (ADR 0009).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint src test scripts",
+    "test:unit": "vitest run --config vitest.unit.config.mts",
+    "test:integration": "vitest run",
+    "seed": "node build-seed.mjs && node lib/seed.cjs"
+  },
+  "dependencies": {
+    "@tally/core": "workspace:*",
+    "firebase-admin": "14.5.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "catalog:",
+    "esbuild": "0.28.2",
+    "eslint": "10.13.0",
+    "typescript": "catalog:",
+    "typescript-eslint": "8.72.1",
+    "vitest": "catalog:"
+  }
+}
