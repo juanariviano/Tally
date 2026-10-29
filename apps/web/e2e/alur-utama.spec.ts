@@ -22,7 +22,7 @@ test("mencatat pengeluaran dengan satu kalimat lalu muncul di ringkasan", async 
   await masuk(page);
   await bukaGrupBali(page);
 
-  await page.getByRole("link", { name: "Tambah pengeluaran" }).first().click();
+  await page.getByRole("link", { name: "Catat pengeluaran" }).first().click();
   await page.waitForURL(/\/transaksi\/baru$/);
 
   // "Ketik satu kalimat": nominal terisi otomatis dari judul.
