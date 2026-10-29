@@ -1,0 +1,305 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Token desain Tally.
+ * Gaya app: pastel — kartu putih datar, radius besar, warna hanya
+ * untuk data uang dan identitas anggota. Hijau = akan menerima, merah = perlu membayar.
+ */
+
+/* Mode gelap dikendalikan atribut data-theme pada <html> (diset skrip inline sebelum paint). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* Uang & status */
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-positive-soft: var(--positive-soft);
+  --color-positive-ink: var(--positive-ink);
+  --color-negative-soft: var(--negative-soft);
+  --color-negative-ink: var(--negative-ink);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning-line: var(--warning-line);
+  --color-raised: var(--raised);
+  --color-rule: var(--rule);
+
+  /* Radius: satu radius besar untuk kartu (20px), turun bertahap di dalamnya. */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
+  --radius-4xl: 2rem;
+  --radius-card: 1.25rem;
+
+  /* Gerak: umpan balik 150–250 ms, transisi halaman ≤ 400 ms. */
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
+  --animate-flash: flash 900ms var(--ease-out-soft);
+}
+
+:root {
+  color-scheme: light;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  /* MASTER: #059669 + teks hitam. Disesuaikan ke #047857 + teks putih (kontras 5,5:1). */
+  --primary: #047857;
+  --primary-foreground: #ffffff;
+  --secondary: #f0f8f6;
+  --secondary-foreground: #064e3b;
+  --muted: #f0f8f6;
+  --muted-foreground: #475569;
+  --accent: #e1f2ed;
+  --accent-foreground: #064e3b;
+  --destructive: #dc2626;
+  --border: #e1f2ed;
+  --rule: #edf4f1;
+  --raised: #f4f8f7;
+  /* Garis input ≥ 3:1 terhadap putih (WCAG 1.4.11). */
+  --input: #8b95a5;
+  --ring: #059669;
+  --radius: 0.75rem;
+
+  --positive: #047857;
+  --negative: #dc2626;
+  --positive-soft: #dcfae5;
+  --positive-ink: #04250e;
+  --negative-soft: #ffedea;
+  --negative-ink: #831c1e;
+  --warning-soft: #fffbeb;
+  --warning-ink: #92400e;
+  --warning-line: #fde68a;
+
+  /* Warna identitas anggota: latar pucat + tinta gelap dari hue yang sama, ≥ 60° berjarak. */
+  --member-0-bg: #dcebff; --member-0-ink: #0a3a80;
+  --member-1-bg: #ffe7d6; --member-1-ink: #7c2d12;
+  --member-2-bg: #ccf5ec; --member-2-ink: #134e4a;
+  --member-3-bg: #ffe4ea; --member-3-ink: #881337;
+  --member-4-bg: #ecf7cf; --member-4-ink: #365314;
+  --member-5-bg: #e0f2fe; --member-5-ink: #0c4a6e;
+  --member-6-bg: #fce7f3; --member-6-ink: #831843;
+  --member-7-bg: #fef3c7; --member-7-ink: #78350f;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  /* Gelap netral sejati (bukan navy/slate). */
+  --background: #0b0b0c;
+  --foreground: #f4f4f5;
+  --card: #141416;
+  --card-foreground: #f4f4f5;
+  --popover: #1a1a1d;
+  --popover-foreground: #f4f4f5;
+  --primary: #34d399;
+  --primary-foreground: #052e1c;
+  --secondary: #12261f;
+  --secondary-foreground: #a7f3d0;
+  --muted: #1c1c1f;
+  --muted-foreground: #a1a1aa;
+  --accent: #1d2b26;
+  --accent-foreground: #d1fae5;
+  --destructive: #f87171;
+  --border: #26262a;
+  --rule: #1f1f23;
+  --raised: #18181b;
+  --input: #63636b;
+  --ring: #34d399;
+
+  --positive: #34d399;
+  --negative: #f87171;
+  --positive-soft: #0f2a1e;
+  --positive-ink: #6ee7b7;
+  --negative-soft: #2c1a1c;
+  --negative-ink: #fca5a5;
+  --warning-soft: #2a2110;
+  --warning-ink: #fcd34d;
+  --warning-line: #5c4512;
+
+  --member-0-bg: #13284a; --member-0-ink: #a9cbff;
+  --member-1-bg: #3a2216; --member-1-ink: #fdba8c;
+  --member-2-bg: #10302b; --member-2-ink: #8ee8d4;
+  --member-3-bg: #3a1a24; --member-3-ink: #fda4bb;
+  --member-4-bg: #24301a; --member-4-ink: #c8e98f;
+  --member-5-bg: #102c3d; --member-5-ink: #9ad8fb;
+  --member-6-bg: #3a1830; --member-6-ink: #f9a8d4;
+  --member-7-bg: #3a2c10; --member-7-ink: #fcd77a;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01" on;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  a[href],
+  label[for],
+  summary {
+    cursor: pointer;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+  /* Fokus keyboard selalu terlihat (MASTER: "Invisible focus states" dilarang). */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Semua nominal uang memakai angka tabular agar digit sejajar. */
+  .money {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" on, "ss01" on;
+    letter-spacing: -0.01em;
+  }
+  .pb-safe {
+    padding-bottom: max(env(safe-area-inset-bottom), 0px);
+  }
+  .pt-safe {
+    padding-top: max(env(safe-area-inset-top), 0px);
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Sorotan singkat saat nilai berubah (perubahan saldo). Hanya opacity → murah & aman. */
+@keyframes flash {
+  0% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────────
+ * Transisi halaman (React <ViewTransition>, Next 16): arah maju/mundur dan pindah tab.
+ * Total ≤ 300 ms; hanya transform/opacity. Header & navigasi ditambatkan (tidak ikut bergerak).
+ * ────────────────────────────────────────────────────────────────────────────── */
+@keyframes vt-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes vt-slide {
+  from { translate: var(--vt-offset) 0; }
+  to { translate: 0 0; }
+}
+@keyframes vt-rise {
+  from { translate: 0 var(--vt-offset); }
+  to { translate: 0 0; }
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.nav-forward) {
+  --vt-offset: -32px;
+  animation: 120ms var(--ease-in-soft) both vt-fade reverse, 260ms var(--ease-out-soft) both vt-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --vt-offset: 32px;
+  animation: 180ms var(--ease-out-soft) 80ms both vt-fade, 260ms var(--ease-out-soft) both vt-slide;
+}
+::view-transition-old(.nav-back) {
+  --vt-offset: 32px;
+  animation: 120ms var(--ease-in-soft) both vt-fade reverse, 260ms var(--ease-out-soft) both vt-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --vt-offset: -32px;
+  animation: 180ms var(--ease-out-soft) 80ms both vt-fade, 260ms var(--ease-out-soft) both vt-slide;
+}
+/* Pindah tab dalam grup: "tempat sama, isi berbeda" → crossfade + naik 8px. */
+::view-transition-old(.nav-tab) {
+  animation: 120ms var(--ease-in-soft) both vt-fade reverse;
+}
+::view-transition-new(.nav-tab) {
+  --vt-offset: 8px;
+  animation: 200ms var(--ease-out-soft) 60ms both vt-fade, 240ms var(--ease-out-soft) both vt-rise;
+}
+
+/* Bagian tetap (rail, bar bawah, header grup) tidak beranimasi saat halaman bergeser. */
+::view-transition-group(app-rail),
+::view-transition-group(app-tabbar),
+::view-transition-group(group-header) {
+  animation: none;
+  z-index: 50;
+}
+::view-transition-old(app-rail),
+::view-transition-old(app-tabbar),
+::view-transition-old(group-header) {
+  display: none;
+}
+::view-transition-new(app-rail),
+::view-transition-new(app-tabbar),
+::view-transition-new(group-header) {
+  animation: none;
+}
+
+/*
+ * prefers-reduced-motion: bertingkat, bukan dimatikan total.
+ *  - Tingkat 1 (geser/zoom besar) dibuang; tingkat 2 jadi crossfade pendek ≤ 150 ms;
+ *  - tingkat 3 (opacity, warna, cincin fokus, spinner) tetap ada.
+ */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 120ms !important;
+    animation-delay: 0ms !important;
+    translate: none !important;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 0ms !important;
+  }
+  /* Dialog/drawer shadcn (tw-animate-css): buang geser & skala, pertahankan fade. */
+  [data-slot] {
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-exit-scale: 1 !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
