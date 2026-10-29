@@ -1,0 +1,137 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────────────────────────────
+// Security rules Firestore Tally — lapisan KEDUA setelah server API (packages/server).
+//
+// Prinsip:
+//  1. Klien hanya MEMBACA. Semua penulisan lewat server (Admin SDK di Vercel melewati rules).
+//     Satu-satunya pengecualian: klien boleh mengubah field `name` di users/{uid} miliknya.
+//  2. Data grup hanya bisa dibaca anggotanya (uid ada di groups/{id}.memberUids).
+//  3. Undangan, token perangkat, penghitung rate limit, dan antrean email tidak pernah
+//     bisa diakses klien.
+//  4. Tidak ada `match /{document=**}` yang membuka akses: path yang tidak disebut = ditolak.
+//
+// Biaya: setiap get() di bawah ditagih sebagai 1 pembacaan dokumen (lihat isMemberOf).
+// ─────────────────────────────────────────────────────────────────────────────────────
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Membaca dokumen grup induk untuk subkoleksi (1 pembacaan tambahan per permintaan).
+    function isMemberOf(groupId) {
+      return signedIn()
+        && request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.memberUids;
+    }
+
+    // Bukti bayar: HANYA pembayar, penerima, atau admin grup. Dua dokumen tambahan
+    // (settlement + grup), jadi membuka satu bukti = 3 pembacaan dokumen.
+    // `exists()` wajib dicek lebih dulu: di rules, `error || true` bernilai true, jadi tanpa ini
+    // admin bisa membuka bukti yang transfernya tidak ada (get() gagal tertutup cek admin).
+    function isProofViewer(groupId, settlementId) {
+      let settlementPath = /databases/$(database)/documents/groups/$(groupId)/settlements/$(settlementId);
+      return signedIn() && exists(settlementPath) && (
+        request.auth.uid == get(settlementPath).data.fromUid
+        || request.auth.uid == get(settlementPath).data.toUid
+        || request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.adminUids
+      );
+    }
+
+    function validName(name) {
+      return name is string && name.size() >= 1 && name.size() <= 40;
+    }
+
+    // ── Profil pengguna ──────────────────────────────────────────────────────────────
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+
+      // Membuat profil sendiri: hanya `name` dan `createdAt` (harus waktu server).
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'createdAt'])
+        && validName(request.resource.data.name)
+        && request.resource.data.createdAt == request.time;
+
+      // Mengubah profil sendiri: field yang berubah hanya boleh `name`.
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && validName(request.resource.data.name);
+
+      allow delete: if false;
+
+      // Token FCM: ditulis lewat callable registerDevice, tidak pernah dibaca klien.
+      match /devices/{deviceId} {
+        allow read, write: if false;
+      }
+    }
+
+    // ── Grup dan semua subkoleksinya ─────────────────────────────────────────────────
+    match /groups/{groupId} {
+      // Dokumen grup itu sendiri: cukup periksa datanya (tanpa get(), lebih murah).
+      // Query "grup saya" lolos karena memakai where('memberUids', 'array-contains', uid).
+      allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
+      allow write: if false;
+
+      // Subkoleksi disebut satu per satu (bukan wildcard rekursif) agar `invites`
+      // tidak ikut terbuka tanpa sengaja.
+      match /members/{memberId} {
+        allow read: if isMemberOf(groupId);
+        allow write: if false;
+      }
+
+      match /transactions/{transactionId} {
+        allow read: if isMemberOf(groupId);
+        allow write: if false;
+
+        match /history/{historyId} {
+          allow read: if isMemberOf(groupId);
+          allow write: if false;
+        }
+      }
+
+      match /summary/{docId} {
+        allow read: if isMemberOf(groupId);
+        allow write: if false;
+      }
+
+      match /rounds/{roundId} {
+        allow read: if isMemberOf(groupId);
+        allow write: if false;
+      }
+
+      match /settlements/{settlementId} {
+        allow read: if isMemberOf(groupId);
+        allow write: if false;
+      }
+
+      match /reminders/{reminderId} {
+        allow read: if isMemberOf(groupId);
+        allow write: if false;
+      }
+
+      // Foto bukti bayar (ADR 0009, pengganti storage.rules). `get` saja, bukan `list`: bukti
+      // dibuka satu per satu dari halaman settle, tidak pernah di-query sekaligus.
+      match /settlementProofs/{settlementId} {
+        allow get: if isProofViewer(groupId, settlementId);
+        allow list, write: if false;
+      }
+
+      // Undangan berisi hash token; hanya fungsi joinGroup/previewInvite yang mengaksesnya.
+      match /invites/{inviteId} {
+        allow read, write: if false;
+      }
+    }
+
+    // ── Koleksi khusus server ────────────────────────────────────────────────────────
+    match /rateLimits/{key} {
+      allow read, write: if false;
+    }
+
+    match /mail/{mailId} {
+      allow read, write: if false;
+    }
+  }
+}
