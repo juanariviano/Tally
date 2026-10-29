@@ -11,6 +11,14 @@ catalog:
   fast-check: ^4.10.2
   "@types/node": ^22.19.0
 
+# Runtime Vercel (AWS Lambda) mematikan require() untuk modul ESM, sedangkan jwks-rsa 4 (dipakai
+# firebase-admin/auth & app-check) me-require jose 6 yang ESM-only → semua /api crash saat dimuat.
+# jose 5 punya build CommonJS dan menyediakan dua fungsi yang dipakai jwks-rsa (importJWK,
+# exportSPKI). Dijaga test packages/server/src/runtime.test.ts. Hapus bila jwks-rsa/firebase-admin
+# sudah tidak butuh require(esm).
+overrides:
+  "jwks-rsa>jose": ^5.10.0
+
 # pnpm 10 tidak menjalankan skrip install dependensi kecuali diizinkan di sini.
 onlyBuiltDependencies:
   - esbuild
