@@ -13,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/groups",
     scope: "/",
     display: "standalone",
-    background_color: "#f8fafc",
-    theme_color: "#047857",
+    background_color: "#f9f9fb",
+    theme_color: "#5b5bd6",
     icons: [
       { src: "/pwa-icon/192", sizes: "192x192", type: "image/png", purpose: "maskable" },
       { src: "/pwa-icon/512", sizes: "512x512", type: "image/png", purpose: "maskable" },

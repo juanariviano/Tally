@@ -33,7 +33,7 @@ export function MemberChip({
       transition={SPRING_SNAPPY}
       className={cn(
         "inline-flex h-11 items-center gap-2 rounded-full border pr-3.5 pl-1.5 text-sm font-semibold transition-colors",
-        selected ? "border-primary bg-secondary text-secondary-foreground" : "border-border bg-card text-muted-foreground hover:bg-accent/50",
+        selected ? "border-primary bg-brand-soft text-brand-ink" : "border-border bg-card text-muted-foreground hover:bg-accent/50",
       )}
     >
       <span className="relative">

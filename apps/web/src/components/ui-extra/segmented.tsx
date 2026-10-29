@@ -29,7 +29,7 @@ export function Segmented<T extends string>({
       aria-label={ariaLabel}
       className={cn("scrollbar-none -mx-1 flex overflow-x-auto px-1", className)}
     >
-      <div className="flex min-w-full gap-1 rounded-full bg-muted p-1">
+      <div className="flex min-w-full gap-0.5 rounded-xl bg-muted p-[3px]">
         {options.map((option) => {
           const active = option.value === value;
           return (
@@ -40,7 +40,7 @@ export function Segmented<T extends string>({
               aria-checked={active}
               onClick={() => onChange(option.value)}
               className={cn(
-                "relative h-10 min-w-0 flex-1 shrink-0 rounded-full px-2 text-[0.8125rem] font-semibold whitespace-nowrap transition-colors sm:px-3.5 sm:text-sm",
+                "relative h-10 min-w-0 flex-1 shrink-0 rounded-[9px] px-2 text-[0.8125rem] font-semibold whitespace-nowrap transition-colors sm:px-3.5 sm:text-sm",
                 active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -48,7 +48,7 @@ export function Segmented<T extends string>({
                 <motion.span
                   layoutId={`segment-${id}`}
                   transition={SPRING_SNAPPY}
-                  className="absolute inset-0 rounded-full bg-card shadow-sm ring-1 ring-border"
+                  className="absolute inset-0 rounded-[9px] bg-card shadow-sm ring-1 ring-border"
                 />
               )}
               <span className="relative">{option.label}</span>

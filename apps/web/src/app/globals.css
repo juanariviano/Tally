@@ -4,8 +4,8 @@
 
 /*
  * Token desain Tally.
- * Gaya app: pastel — kartu putih datar, radius besar, warna hanya
- * untuk data uang dan identitas anggota. Hijau = akan menerima, merah = perlu membayar.
+ * Gaya v2: putih bersih + garis tipis (hairline), satu aksen indigo untuk aksi.
+ * Hijau = akan menerima, merah = perlu membayar — hanya untuk uang, tidak untuk tombol.
  */
 
 /* Mode gelap dikendalikan atribut data-theme pada <html> (diset skrip inline sebelum paint). */
@@ -47,7 +47,11 @@
   --color-raised: var(--raised);
   --color-rule: var(--rule);
 
-  /* Radius: satu radius besar untuk kartu (20px), turun bertahap di dalamnya. */
+  /* Aksen merek (indigo pucat + tinta) untuk status terpilih: chip, tab aktif, label "kamu". */
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+
+  /* Radius: kartu 16px, kontrol di dalamnya 8–12px, tombol pil penuh. */
   --radius-sm: 0.5rem;
   --radius-md: 0.625rem;
   --radius-lg: 0.75rem;
@@ -55,7 +59,7 @@
   --radius-2xl: 1.25rem;
   --radius-3xl: 1.5rem;
   --radius-4xl: 2rem;
-  --radius-card: 1.25rem;
+  --radius-card: 1rem;
 
   /* Gerak: umpan balik 150–250 ms, transisi halaman ≤ 400 ms. */
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
@@ -65,39 +69,41 @@
 
 :root {
   color-scheme: light;
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f9f9fb;
+  --foreground: #1c2024;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #1c2024;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  /* MASTER: #059669 + teks hitam. Disesuaikan ke #047857 + teks putih (kontras 5,5:1). */
-  --primary: #047857;
+  --popover-foreground: #1c2024;
+  /* Indigo + teks putih (kontras 5,4:1). Bukan hijau: hijau sudah berarti "akan menerima". */
+  --primary: #5b5bd6;
   --primary-foreground: #ffffff;
-  --secondary: #f0f8f6;
-  --secondary-foreground: #064e3b;
-  --muted: #f0f8f6;
-  --muted-foreground: #475569;
-  --accent: #e1f2ed;
-  --accent-foreground: #064e3b;
-  --destructive: #dc2626;
-  --border: #e1f2ed;
-  --rule: #edf4f1;
-  --raised: #f4f8f7;
+  --secondary: #f0f0f3;
+  --secondary-foreground: #1c2024;
+  --muted: #f0f0f3;
+  --muted-foreground: #60646c;
+  --accent: #f0f0f3;
+  --accent-foreground: #1c2024;
+  --brand-soft: #edeefe;
+  --brand-ink: #3e3eb0;
+  --destructive: #c9372c;
+  --border: #e8e8ec;
+  --rule: #f0f0f3;
+  --raised: #f9f9fb;
   /* Garis input ≥ 3:1 terhadap putih (WCAG 1.4.11). */
-  --input: #8b95a5;
-  --ring: #059669;
+  --input: #8b8d98;
+  --ring: #5b5bd6;
   --radius: 0.75rem;
 
-  --positive: #047857;
-  --negative: #dc2626;
-  --positive-soft: #dcfae5;
-  --positive-ink: #04250e;
-  --negative-soft: #ffedea;
-  --negative-ink: #831c1e;
-  --warning-soft: #fffbeb;
-  --warning-ink: #92400e;
-  --warning-line: #fde68a;
+  --positive: #0f7b53;
+  --negative: #c9372c;
+  --positive-soft: #e6f4ee;
+  --positive-ink: #0b5e3f;
+  --negative-soft: #fdecea;
+  --negative-ink: #9b2820;
+  --warning-soft: #fff4d5;
+  --warning-ink: #8a5a00;
+  --warning-line: #f3d98b;
 
   /* Warna identitas anggota: latar pucat + tinta gelap dari hue yang sama, ≥ 60° berjarak. */
   --member-0-bg: #dcebff; --member-0-ink: #0a3a80;
@@ -112,37 +118,39 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  /* Gelap netral sejati (bukan navy/slate). */
-  --background: #0b0b0c;
-  --foreground: #f4f4f5;
-  --card: #141416;
-  --card-foreground: #f4f4f5;
-  --popover: #1a1a1d;
-  --popover-foreground: #f4f4f5;
-  --primary: #34d399;
-  --primary-foreground: #052e1c;
-  --secondary: #12261f;
-  --secondary-foreground: #a7f3d0;
-  --muted: #1c1c1f;
-  --muted-foreground: #a1a1aa;
-  --accent: #1d2b26;
-  --accent-foreground: #d1fae5;
-  --destructive: #f87171;
-  --border: #26262a;
-  --rule: #1f1f23;
-  --raised: #18181b;
-  --input: #63636b;
-  --ring: #34d399;
+  /* Gelap netral sejati (bukan navy/slate); indigo dinaikkan agar terbaca di latar gelap. */
+  --background: #111113;
+  --foreground: #edeef0;
+  --card: #18191b;
+  --card-foreground: #edeef0;
+  --popover: #1f2023;
+  --popover-foreground: #edeef0;
+  --primary: #9b9ef0;
+  --primary-foreground: #10102a;
+  --secondary: #232326;
+  --secondary-foreground: #edeef0;
+  --muted: #232326;
+  --muted-foreground: #b0b4ba;
+  --accent: #26272b;
+  --accent-foreground: #edeef0;
+  --brand-soft: #25264a;
+  --brand-ink: #c6c8ff;
+  --destructive: #ff7b6e;
+  --border: #2e3035;
+  --rule: #222326;
+  --raised: #1c1d20;
+  --input: #6b707a;
+  --ring: #9b9ef0;
 
-  --positive: #34d399;
-  --negative: #f87171;
-  --positive-soft: #0f2a1e;
-  --positive-ink: #6ee7b7;
-  --negative-soft: #2c1a1c;
-  --negative-ink: #fca5a5;
-  --warning-soft: #2a2110;
-  --warning-ink: #fcd34d;
-  --warning-line: #5c4512;
+  --positive: #3dd68c;
+  --negative: #ff7b6e;
+  --positive-soft: #11291e;
+  --positive-ink: #7ee2af;
+  --negative-soft: #3a1716;
+  --negative-ink: #ffa59c;
+  --warning-soft: #2e2410;
+  --warning-ink: #f5c96a;
+  --warning-line: #5a4415;
 
   --member-0-bg: #13284a; --member-0-ink: #a9cbff;
   --member-1-bg: #3a2216; --member-1-ink: #fdba8c;
@@ -199,6 +207,20 @@
   }
   .scrollbar-none {
     scrollbar-width: none;
+  }
+  /* Cahaya bergaris di belakang kartu landing (dekoratif, selalu aria-hidden, tanpa animasi). */
+  .glow-stripes {
+    background:
+      repeating-linear-gradient(180deg, transparent 0 7px, rgb(255 255 255 / 0.75) 7px 9px),
+      linear-gradient(90deg, #ffdccb 0%, #f6d6ec 38%, #d9dcff 70%, #c9d7ff 100%);
+    mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #000 35%, transparent 75%);
+  }
+  /* Varian ajakan di bawah halaman: cahaya naik dari tepi bawah. */
+  .glow-stripes-bottom {
+    mask-image: radial-gradient(ellipse 55% 70% at 50% 100%, #000 20%, transparent 72%);
+  }
+  [data-theme="dark"] .glow-stripes {
+    opacity: 0.18;
   }
   .scrollbar-none::-webkit-scrollbar {
     display: none;

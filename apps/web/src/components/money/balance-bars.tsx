@@ -26,23 +26,31 @@ export function BalanceBars({
   const rows = [...members].sort((a, b) => (positions[b.id] ?? 0) - (positions[a.id] ?? 0) || a.order - b.order);
 
   return (
-    <ul className="flex flex-col gap-3" aria-label="Posisi tiap anggota">
+    <ul className="flex flex-col" aria-label="Posisi tiap anggota">
       {rows.map((m) => {
         const value = positions[m.id] ?? 0;
         const ratio = Math.abs(value) / max;
         return (
-          <motion.li layout="position" transition={SPRING_LAYOUT} key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5">
+          // Ponsel: nama + nominal di atas, batang di bawah. Desktop: satu baris nama | batang | nominal.
+          <motion.li
+            layout="position"
+            transition={SPRING_LAYOUT}
+            key={m.id}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-rule py-2.5 last:border-0 lg:min-h-12 lg:grid-cols-[10rem_minmax(0,1fr)_8.5rem] lg:gap-x-4 lg:py-1.5"
+          >
             <div className="flex min-w-0 items-center gap-2.5">
               <MemberAvatar member={m} size="sm" />
-              <span className="truncate text-[0.9375rem] font-medium">
-                {m.displayName}
-                {m.id === meId && <span className="text-muted-foreground"> (kamu)</span>}
-              </span>
+              <span className="truncate text-[0.9375rem] font-semibold">{m.displayName}</span>
+              {m.id === meId && (
+                <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-brand-soft px-1.5 text-[0.6875rem] font-extrabold text-brand-ink">
+                  kamu
+                </span>
+              )}
             </div>
-            <div className="text-right text-[0.9375rem] font-semibold">
+            <div className="text-right text-[0.9375rem] font-bold lg:order-3">
               <MoneyChange value={value} showDelta={false} />
             </div>
-            <div className="col-span-2 grid h-2 grid-cols-2" aria-hidden>
+            <div className="col-span-2 grid h-2 grid-cols-2 lg:order-2 lg:col-span-1" aria-hidden>
               <div className="flex justify-end overflow-hidden rounded-l-full bg-muted">
                 <motion.div
                   className="h-full w-full origin-right rounded-l-full bg-negative"
@@ -52,7 +60,7 @@ export function BalanceBars({
                 />
               </div>
               <div className="relative overflow-hidden rounded-r-full bg-muted">
-                <span className="absolute inset-y-[-2px] left-0 w-px bg-foreground/30" />
+                <span className="absolute inset-y-[-2px] left-0 w-0.5 bg-foreground" />
                 <motion.div
                   className={cn("h-full w-full origin-left rounded-r-full bg-positive")}
                   initial={false}
