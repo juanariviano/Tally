@@ -1,0 +1,29 @@
+{
+  "name": "tally",
+  "private": true,
+  "description": "Tally — pengeluaran bersama untuk grup (Next.js + Firebase)",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @tally/web run dev",
+    "deploy:all": "firebase deploy --only firestore,auth",
+    "deploy:rules": "firebase deploy --only firestore",
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "pnpm -r run lint",
+    "test": "pnpm --filter @tally/core run test && pnpm --filter @tally/server run test:unit",
+    "test:emulator": "firebase emulators:exec --only auth,firestore --project demo-tally \"pnpm --filter @tally/server run test:integration && pnpm --filter @tally/rules-tests run test\"",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm test:emulator",
+    "check:quick": "pnpm typecheck && pnpm lint && pnpm test",
+    "dev:emulator": "NEXT_PUBLIC_USE_EMULATORS=true FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 GCLOUD_PROJECT=demo-tally pnpm --filter @tally/web run dev",
+    "emulators": "firebase emulators:start --project demo-tally --export-on-exit ./.emulator-data",
+    "emulators:resume": "firebase emulators:start --project demo-tally --import ./.emulator-data --export-on-exit ./.emulator-data",
+    "seed": "pnpm --filter @tally/server run seed",
+    "test:e2e": "pnpm --filter @tally/web run test:e2e"
+  },
+  "devDependencies": {
+    "firebase-tools": "15.34.1"
+  }
+}

@@ -1,0 +1,51 @@
+# Dependensi
+node_modules/
+.pnpm-store/
+
+# Build
+.next/
+out/
+packages/server/lib/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Firebase
+.firebase/
+.emulator-data/
+firebase-debug.log*
+firestore-debug.log*
+storage-debug.log*
+ui-debug.log*
+database-debug.log*
+pubsub-debug.log*
+
+# Rahasia & lingkungan lokal (JANGAN di-commit)
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+service-account*.json
+*firebase-adminsdk*.json
+**/serviceAccount*.json
+
+# Test & laporan
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.vitest-cache/
+
+# Alat desain (folder kerja taste-skill)
+.taste-skill/
+
+# OS / editor
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Setelan lokal Claude Code (izin per mesin)
+.claude/settings.local.json

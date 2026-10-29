@@ -1,0 +1,24 @@
+packages:
+  - apps/*
+  - packages/*
+  - tests/*
+
+# Versi bersama untuk paket di workspace.
+catalog:
+  typescript: ~6.0.3
+  vitest: ^5.0.5
+  zod: ^4.6.7
+  fast-check: ^4.10.2
+  "@types/node": ^22.19.0
+
+# pnpm 10 tidak menjalankan skrip install dependensi kecuali diizinkan di sini.
+onlyBuiltDependencies:
+  - esbuild
+  - protobufjs
+  - re2
+  - "@firebase/util"
+
+# Paket ini memakai binary prebuilt; skrip build-nya tidak perlu dijalankan.
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver
