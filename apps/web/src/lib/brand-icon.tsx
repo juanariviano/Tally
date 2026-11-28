@@ -13,11 +13,11 @@ export function BrandIcon({ size, maskable = false }: { size: number; maskable?:
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: maskable ? "#5b5bd6" : "transparent",
+        background: maskable ? "#225a47" : "transparent",
       }}
     >
       <svg width={inner} height={inner} viewBox="0 0 32 32">
-        <rect width="32" height="32" rx={maskable ? 0 : 9} fill="#5b5bd6" />
+        <rect width="32" height="32" rx={maskable ? 0 : 9} fill="#225a47" />
         <g stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" fill="none">
           <path d="M9.5 9v14M13.5 9v14M17.5 9v14M21.5 9v14" />
           <path d="M6.5 20.5 25.5 11.5" />

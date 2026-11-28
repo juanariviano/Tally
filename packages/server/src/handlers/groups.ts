@@ -7,7 +7,7 @@ import {
 import { withErrors } from "../lib/errors";
 import { parseInput } from "../lib/validate";
 import { assertAuth, assertNotAnonymous } from "../policies";
-import { closeGroup, createGroup, updateGroup } from "../services/groups";
+import { closeGroup, createGroup, deleteGroup, updateGroup } from "../services/groups";
 import { enforceRateLimit } from "../services/rateLimit";
 
 export const createGroupHandler = withErrors("createGroup", async (request): Promise<CallableOutput<"createGroup">> => {
@@ -28,4 +28,10 @@ export const closeGroupHandler = withErrors("closeGroup", async (request): Promi
   const actor = assertAuth(request);
   const input = parseInput(groupOnlyInputSchema, request.data);
   return closeGroup(actor, input);
+});
+
+export const deleteGroupHandler = withErrors("deleteGroup", async (request): Promise<CallableOutput<"deleteGroup">> => {
+  const actor = assertAuth(request);
+  const input = parseInput(groupOnlyInputSchema, request.data);
+  return deleteGroup(actor, input);
 });

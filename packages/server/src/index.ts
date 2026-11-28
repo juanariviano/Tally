@@ -10,6 +10,7 @@ import { HANDLERS } from "./handlers";
 import { createApiHandler, createCronHandler } from "./http";
 import { adminAuth, appCheck } from "./lib/admin";
 import { logger } from "./lib/logger";
+import { purgeDeletedGroups } from "./services/groups";
 import { purgeClosedGroupProofs } from "./services/proofs";
 import { runScheduledReminders } from "./services/reminders";
 
@@ -45,9 +46,13 @@ export async function handleApiRequest(name: string, request: Request): Promise<
 
 /**
  * GET /api/cron/reminders, dipanggil Vercel Cron setiap hari (vercel.json): kirim pengingat,
- * lalu lanjutkan penghapusan bukti bayar grup tertutup yang sempat terputus.
+ * lalu lanjutkan pembersihan grup terhapus dan bukti bayar grup tertutup.
  */
 export const handleReminderCron = createCronHandler({
   secret: () => env().CRON_SECRET,
-  run: async () => ({ reminders: await runScheduledReminders(), proofs: await purgeClosedGroupProofs() }),
+  run: async () => ({
+    groups: await purgeDeletedGroups(),
+    reminders: await runScheduledReminders(),
+    proofs: await purgeClosedGroupProofs(),
+  }),
 });

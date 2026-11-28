@@ -1,6 +1,6 @@
 import { ArrowLeftRightIcon, HouseIcon, ReceiptTextIcon, SettingsIcon, UsersRoundIcon } from "lucide-react";
 
-/** Bagian-bagian halaman grup. Dipakai sidebar desktop dan bar bawah ponsel. */
+/** Bagian-bagian halaman grup. Dipakai navigasi desktop dan bilah bawah ponsel. */
 export interface GroupSection {
   slug: string;
   label: string;

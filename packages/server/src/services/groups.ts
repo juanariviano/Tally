@@ -1,8 +1,8 @@
 /**
- * Use case grup: buat, ubah pengaturan, tutup.
+ * Use case grup: buat, ubah pengaturan, tutup, hapus.
  *
  * Biaya Firestore (perkiraan):
- *   createGroup  : 2 baca (grup untuk idempotensi, users/{uid}) + (3 + jumlah teman) tulis
+ *   createGroup  : 3 baca (grup, penanda penghapusan, profil) + (3 + jumlah teman) tulis
  *   updateGroup  : 1 + N anggota (+ transfer pending bila interval pengingat diubah) baca, 1+ tulis
  *   closeGroup   : 1 + N anggota + 1 summary baca, 1 tulis
  */
@@ -21,7 +21,7 @@ import {
 } from "@tally/core";
 import type { z } from "zod";
 import { db } from "../lib/admin";
-import { groupRef, membersCol, settlementsCol, summaryRef, userRef } from "../lib/refs";
+import { deletedGroupsCol, groupRef, membersCol, settlementsCol, summaryRef, userRef } from "../lib/refs";
 import { addDays } from "../lib/time";
 import { assertAdmin, assertGroupOpen, assertMember, type Actor } from "../policies";
 import { purgeGroupProofs } from "./proofs";
@@ -36,7 +36,12 @@ export async function createGroup(actor: Actor, input: z.output<typeof createGro
   }
 
   return db().runTransaction(async (t) => {
-    const [existing, userSnap] = await Promise.all([t.get(groupRef(groupId)), t.get(userRef(actor.uid))]);
+    const [existing, deleted, userSnap] = await Promise.all([
+      t.get(groupRef(groupId)),
+      t.get(deletedGroupsCol().doc(groupId)),
+      t.get(userRef(actor.uid)),
+    ]);
+    if (deleted.exists) throw new ApiError("already-exists", "ID permintaan sudah dipakai. Coba lagi.");
     if (existing.exists) {
       const group = existing.data() as GroupDoc<Timestamp>;
       if (group.createdBy !== actor.uid) throw new ApiError("already-exists", "ID permintaan sudah dipakai. Coba lagi.");
@@ -152,4 +157,44 @@ export async function closeGroup(actor: Actor, input: z.output<typeof groupOnlyI
     logger.error("Gagal menghapus bukti bayar grup tertutup; cron akan melanjutkan", { groupId: input.groupId, error }),
   );
   return { ok: true as const };
+}
+
+export async function deleteGroup(actor: Actor, input: z.output<typeof groupOnlyInputSchema>) {
+  const { groupId } = input;
+  await db().runTransaction(async (t) => {
+    const { group, members } = await readGroupContext(t, groupId);
+    assertAdmin(assertMember(members, actor.uid));
+    if (group.status !== "closed") {
+      throw new ApiError("failed-precondition", "Grup hanya bisa dihapus setelah ditutup.");
+    }
+
+    // Dokumen induk memberi akses ke data grup. Hapus akses dan catat pekerjaan dalam satu transaksi.
+    t.create(deletedGroupsCol().doc(groupId), { needsCleanup: true });
+    t.delete(groupRef(groupId));
+  });
+
+  await purgeDeletedGroup(groupId);
+  return { ok: true as const };
+}
+
+async function purgeDeletedGroup(groupId: string): Promise<boolean> {
+  try {
+    // Firestore menyimpan subkoleksi walau dokumen induk hilang, termasuk riwayat transaksi bertingkat.
+    await db().recursiveDelete(groupRef(groupId));
+    // Simpan penanda minimal agar pengulangan createGroup dengan ID lama tidak membangkitkan grup.
+    await deletedGroupsCol().doc(groupId).update({ needsCleanup: false });
+    return true;
+  } catch (error) {
+    logger.error("Pembersihan grup terhapus akan dilanjutkan oleh cron", { groupId, error });
+    return false;
+  }
+}
+
+export async function purgeDeletedGroups(limit = 20): Promise<{ cleaned: number }> {
+  const pending = await deletedGroupsCol().where("needsCleanup", "==", true).limit(limit).select().get();
+  let cleaned = 0;
+  for (const group of pending.docs) {
+    if (await purgeDeletedGroup(group.id)) cleaned += 1;
+  }
+  return { cleaned };
 }

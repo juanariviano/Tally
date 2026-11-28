@@ -39,6 +39,8 @@ Firebase Admin SDK · Vitest + fast-check · Firebase Emulator Suite · Playwrig
   yang sama dengan penulisan transaksi (invarian 8 membuktikan selalu sama dengan hitung ulang).
 - Foto struk hanya dibaca AI lalu dibuang. Foto bukti bayar (≤ 700 KB) disimpan di Firestore, hanya
   untuk pembayar/penerima/admin, dan **dihapus saat grup ditutup** agar kuota tidak penuh.
+- Admin bisa menghapus grup yang sudah ditutup lewat **Pengaturan grup**. Grup hilang dari daftar
+  semua anggota dan riwayatnya dihapus permanen.
 
 Detail lengkap, tabel titik kritis keamanan per endpoint, dan perkiraan biaya: **[docs/ARSITEKTUR.md](docs/ARSITEKTUR.md)**.
 

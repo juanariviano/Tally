@@ -18,6 +18,29 @@ async function bukaGrupBali(page: Page) {
   await expect(page.getByText(/Kamu (akan menerima|perlu membayar|sudah impas)/)).toBeVisible();
 }
 
+test("Enter saat komposisi IME tidak menambahkan nama teman", async ({ page }) => {
+  await masuk(page);
+  await page.getByRole("button", { name: "Buat grup" }).first().click();
+  const dialog = page.getByRole("dialog");
+  const nama = dialog.getByRole("textbox", { name: "Nama teman (opsional)" });
+  await nama.fill("山田");
+
+  await nama.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await expect(nama).toHaveValue("山田");
+
+  await nama.evaluate((input) => {
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    Object.defineProperty(event, "keyCode", { value: 229 });
+    input.dispatchEvent(event);
+  });
+  await expect(nama).toHaveValue("山田");
+  await expect(dialog.getByRole("button", { name: "Hapus 山田" })).toHaveCount(0);
+
+  await nama.press("Enter");
+  await expect(nama).toHaveValue("");
+  await expect(dialog.getByRole("button", { name: "Hapus 山田" })).toBeVisible();
+});
+
 test("mencatat pengeluaran dengan satu kalimat lalu muncul di ringkasan", async ({ page }) => {
   await masuk(page);
   await bukaGrupBali(page);
@@ -130,4 +153,45 @@ test("penerima mengonfirmasi transfer yang sudah diklaim lunas (aturan produk 2)
   expect((await confirmed).status()).toBe(200);
   await expect(page.getByText(/dikonfirmasi kamu/)).toBeVisible();
   await expect(page.getByText(/Citra bilang sudah transfer/)).toHaveCount(0);
+});
+
+test("admin mendapat pemberitahuan untuk grup aktif dan bisa menghapus grup setelah ditutup", async ({ page }) => {
+  await masuk(page);
+  const name = `Uji hapus ${Date.now()}`;
+  await page.getByRole("button", { name: "Buat grup" }).first().click();
+  const sheet = page.getByRole("dialog");
+  await sheet.locator("#group-name").fill(name);
+  await sheet.locator("#display-name").fill("Juan");
+  await sheet.getByRole("button", { name: "Buat grup" }).click();
+  await page.waitForURL(/\/groups\/[^/]+$/);
+  const settings = `${page.url()}/pengaturan`;
+
+  await page.goto(settings);
+  const deleteButton = page.getByRole("button", { name: "Hapus grup", exact: true });
+  await deleteButton.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Grup hanya bisa dihapus setelah ditutup." })).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Tutup grup", exact: true }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Tutup grup", exact: true }).click();
+  await expect(page.getByText("Grup ini sudah ditutup.", { exact: true })).toBeVisible();
+
+  await deleteButton.click();
+  await expect(dialog).toHaveAccessibleName(`Hapus “${name}”?`);
+  await expect(dialog.getByRole("button", { name: "Batal" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(deleteButton).toBeFocused();
+  await deleteButton.click();
+
+  const deleted = page.waitForResponse((response) =>
+    response.url().endsWith("/api/deleteGroup") && response.request().method() === "POST",
+  );
+  await dialog.getByRole("button", { name: "Hapus permanen" }).click();
+  expect((await deleted).ok()).toBe(true);
+  await page.waitForURL("**/groups");
+  await expect(page.getByText(name, { exact: true })).toHaveCount(0);
+
+  await page.goto(settings);
+  await expect(page.getByText("Grup tidak ditemukan", { exact: true })).toBeVisible();
 });

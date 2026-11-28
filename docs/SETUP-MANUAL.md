@@ -33,7 +33,7 @@ Server di Vercel memakai Firebase Admin SDK, yang butuh kunci service account.
 Kunci ini setara akses admin penuh ke database (melewati security rules). Bila bocor: Google Cloud
 Console → IAM & Admin → Service accounts → `firebase-adminsdk-…` → Keys → hapus kunci, buat baru.
 
-## 3. Kunci Gemini untuk scan struk (RAHASIA, opsional)
+## 3. Kunci API untuk scan struk (RAHASIA, opsional)
 
 https://aistudio.google.com → *Get API key* → *Create API key*. Bila diminta memilih project, buat
 project baru (mis. `tally-ai-free`) dan pastikan labelnya **tier gratis**. Isi `RECEIPT_AI_API_KEY` di
@@ -41,6 +41,25 @@ project baru (mis. `tally-ai-free`) dan pastikan labelnya **tier gratis**. Isi `
 lainnya tetap jalan. Kuota gratis Gemini kecil dan per project (ADR 0008); model utama `gemini-3.5-flash` dengan cadangan
 `gemini-3.5-flash-lite` bila sedang penuh. Ganti penyedia/model lewat `RECEIPT_AI_*` (contoh di
 `apps/web/.env.example`, ADR 0007).
+
+### Alternatif gratis dengan Groq
+
+Qwen 3.8 27B mendukung input foto dan structured output. Buat kunci di [GroqCloud](https://console.groq.com/keys),
+lalu isi pengaturan berikut di `apps/web/.env.local` dan mulai ulang `pnpm dev`.
+
+```dotenv
+RECEIPT_AI_API_KEY=isi_dengan_kunci_groq
+RECEIPT_AI_PROVIDER=openai-compatible
+RECEIPT_AI_BASE_URL=https://api.groq.com/openai/v1
+RECEIPT_AI_MODEL=qwen/qwen3.8-27b
+RECEIPT_AI_FALLBACK_MODEL=none
+RECEIPT_AI_REASONING_EFFORT=none
+```
+
+Reader memakai satu penyedia dan satu kunci per konfigurasi. `none` pada model cadangan mencegah
+reader mengirim ID model Gemini ke Groq. Cek kuota organisasi di [GroqCloud Limits](https://console.groq.com/settings/limits).
+Batas token berlaku bersama batas request. Setiap foto Qwen memakai 2.048 token input sebelum prompt dan jawaban.
+[Batas API](https://console.groq.com/docs/rate-limits) · [Dukungan foto](https://console.groq.com/docs/vision)
 
 ## 4. Coba lokal ke Firebase sungguhan
 
@@ -69,6 +88,7 @@ pesan "Server belum dikonfigurasi" dan log terminal/Vercel menyebut variabel yan
    | `RECEIPT_AI_API_KEY` 🔒 | dari §3 (boleh kosong) |
    | `CRON_SECRET` 🔒 | dari §4 (`openssl rand -hex 32`) |
    | `RECEIPT_AI_PROVIDER`, `RECEIPT_AI_MODEL`, `RECEIPT_AI_FALLBACK_MODEL`, `SCAN_DAILY_LIMIT` | opsional, default `gemini`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `20` |
+   | `RECEIPT_AI_BASE_URL`, `RECEIPT_AI_REASONING_EFFORT` | untuk penyedia OpenAI-compatible, lihat §3 |
    | `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | dari §7 |
    | `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` | dari §8 |
 

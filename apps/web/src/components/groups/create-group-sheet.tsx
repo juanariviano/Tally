@@ -39,6 +39,7 @@ export function CreateGroupSheet({ open, onOpenChange }: { open: boolean; onOpen
     resolver: zodResolver(formSchema),
     defaultValues: { name: "", displayName: user?.displayName ?? "" },
   });
+  const { errors, isSubmitting } = form.formState;
 
   function addFriend() {
     const name = friendDraft.trim().replace(/\s+/g, " ");
@@ -77,15 +78,30 @@ export function CreateGroupSheet({ open, onOpenChange }: { open: boolean; onOpen
       description="Untuk satu kos, satu trip, atau satu acara. Kamu jadi admin grup ini."
     >
       <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5 pb-2" noValidate>
-        <Field data-invalid={!!form.formState.errors.name}>
+        <Field data-invalid={!!errors.name}>
           <FieldLabel htmlFor="group-name">Nama grup</FieldLabel>
-          <Input id="group-name" placeholder="mis. Liburan Bali 2026" autoComplete="off" {...form.register("name")} />
-          <FieldError>{form.formState.errors.name?.message}</FieldError>
+          <Input
+            id="group-name"
+            placeholder="mis. Liburan Bali 2026"
+            autoComplete="off"
+            required
+            aria-invalid={!!errors.name}
+            aria-describedby={errors.name?.message ? "group-name-error" : undefined}
+            {...form.register("name")}
+          />
+          <FieldError id="group-name-error">{errors.name?.message}</FieldError>
         </Field>
-        <Field data-invalid={!!form.formState.errors.displayName}>
+        <Field data-invalid={!!errors.displayName}>
           <FieldLabel htmlFor="display-name">Namamu di grup ini</FieldLabel>
-          <Input id="display-name" autoComplete="nickname" {...form.register("displayName")} />
-          <FieldError>{form.formState.errors.displayName?.message}</FieldError>
+          <Input
+            id="display-name"
+            autoComplete="nickname"
+            required
+            aria-invalid={!!errors.displayName}
+            aria-describedby={errors.displayName?.message ? "display-name-error" : undefined}
+            {...form.register("displayName")}
+          />
+          <FieldError id="display-name-error">{errors.displayName?.message}</FieldError>
         </Field>
 
         <div className="flex flex-col gap-2">
@@ -98,11 +114,12 @@ export function CreateGroupSheet({ open, onOpenChange }: { open: boolean; onOpen
               value={friendDraft}
               placeholder="mis. Budi"
               onChange={(e) => setFriendDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addFriend();
-                }
+              onKeyDown={(event) => {
+                if (event.key !== "Enter") return;
+                // Safari bisa mengakhiri komposisi sebelum mengirim keydown Enter.
+                if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                event.preventDefault();
+                addFriend();
               }}
             />
             <Button type="button" variant="secondary" size="icon" onClick={addFriend} aria-label="Tambah nama teman">
@@ -135,9 +152,9 @@ export function CreateGroupSheet({ open, onOpenChange }: { open: boolean; onOpen
           )}
         </div>
 
-        <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting && <Spinner />}
-          {form.formState.isSubmitting ? "Membuat…" : "Buat grup"}
+        <Button type="submit" size="lg" disabled={isSubmitting}>
+          {isSubmitting && <Spinner />}
+          {isSubmitting ? "Membuat…" : "Buat grup"}
         </Button>
       </form>
     </ResponsiveSheet>

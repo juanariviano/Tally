@@ -1,0 +1,186 @@
+.lunch-receipt-scene {
+  --board: #285644;
+  --board-light: #567b56;
+  --paper: #fffcf0;
+  --ink: #262920;
+  --muted-ink: #585c51;
+  --print-blue: #295d48;
+  --rule: #b9baaa;
+  --grid-line: rgb(255 255 255 / 8%);
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: clamp(2rem, 4.7vw, 4rem) clamp(1.1rem, 3.5vw, 3.5rem);
+  padding-block-end: clamp(3.3rem, 4.7vw, 4rem);
+  border-radius: 1rem;
+  border: 1px solid rgb(17 31 88 / 20%);
+  background-color: var(--board);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+    radial-gradient(ellipse at 15% 5%, var(--board-light), transparent 76%);
+  background-size: 1.45rem 1.45rem, 1.45rem 1.45rem, 100% 100%;
+}
+
+[data-theme="dark"] .lunch-receipt-scene {
+  --board: #1b3e31;
+  --board-light: #34604a;
+  --paper: #ece9d9;
+  --grid-line: rgb(221 227 255 / 6%);
+}
+
+.lunch-receipt-printer {
+  position: relative;
+  isolation: isolate;
+  inline-size: min(100%, 20.5rem);
+}
+
+.lunch-receipt-printer::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline: -.7rem;
+  inset-block-start: -.3rem;
+  block-size: .75rem;
+  border: 1px solid #18392b;
+  border-radius: 1rem;
+  background: #143026;
+  box-shadow: inset 0 2px 3px #12281e, 0 2px 0 rgb(255 255 255 / 28%);
+}
+
+.lunch-receipt-paper {
+  position: relative;
+  padding: 1.35rem clamp(.95rem, 2vw, 1.8rem) 1.1rem;
+  color: var(--ink);
+  background: linear-gradient(to bottom, #bbb9aa, transparent .85rem), var(--paper);
+  box-shadow: 0 1rem 1.6rem -.6rem rgb(12 24 78 / 55%);
+}
+
+.lunch-receipt-paper::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(100% - 1px);
+  block-size: .45rem;
+  background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / .8rem .4rem repeat-x;
+}
+
+.lunch-receipt-masthead, .lunch-receipt-total, .lunch-receipt-items > div, .lunch-receipt-charges > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .65rem;
+}
+
+.lunch-receipt-masthead {
+  color: var(--print-blue);
+  padding-block-end: .55rem;
+  border-block-end: 2px solid currentColor;
+}
+
+.lunch-receipt-masthead > :last-child, .lunch-receipt-stub > p {
+  font-size: .625rem;
+  font-weight: 800;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.lunch-receipt-wordmark { font-size: 1.25rem; font-weight: 800; letter-spacing: -.065em; }
+.lunch-receipt-title {
+  margin-block: .75rem .85rem;
+  font: 400 clamp(2.4rem, 1.6rem + 2vw, 3rem)/1 var(--font-display), Georgia, serif;
+  letter-spacing: -.035em;
+}
+
+.lunch-receipt-items, .lunch-receipt-charges { display: grid; gap: .35rem; font-size: .81rem; line-height: 1.45; }
+.lunch-receipt-paper dd, .lunch-receipt-total strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lunch-receipt-items dd { font-weight: 600; }
+
+.lunch-receipt-charges {
+  margin-block-start: .75rem;
+  padding-block-start: .65rem;
+  border-block-start: 1px dashed var(--rule);
+  color: var(--muted-ink);
+}
+
+.lunch-receipt-total {
+  margin-block-start: .75rem;
+  padding-block: .6rem;
+  border-block-start: 1px solid var(--ink);
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.lunch-receipt-total strong {
+  font-size: clamp(1.35rem, 1rem + 1vw, 1.7rem);
+  line-height: 1;
+  letter-spacing: -.045em;
+}
+
+.lunch-receipt-stub {
+  margin-block-start: .25rem;
+  padding-block-start: .75rem;
+  border-block-start: 1px dashed var(--rule);
+  color: var(--print-blue);
+}
+
+.lunch-receipt-shares {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block-start: .4rem;
+  font-size: .75rem;
+}
+
+.lunch-receipt-shares dt { color: var(--muted-ink); }
+.lunch-receipt-shares dd { font-weight: 700; }
+
+.lunch-receipt-output {
+  /* Celah printer memotong gerakan di atas. Ruang di bawah menjaga gerigi dan bayangan tetap terlihat. */
+  overflow: hidden;
+  margin: 0 -2rem -2rem;
+  padding: 0 2rem 2rem;
+}
+
+.lunch-receipt-replay { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lunch-receipt-scene[data-ready] .lunch-receipt-paper {
+    animation: tally-receipt-feed 560ms cubic-bezier(.22, .66, .3, 1) backwards;
+  }
+  .lunch-receipt-scene[data-ready] .lunch-receipt-stub {
+    animation: tally-ink-in 200ms ease-out 350ms backwards;
+  }
+  .lunch-receipt-replay {
+    position: absolute;
+    inset-inline-end: .4rem;
+    inset-block-end: .2rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 2.75rem;
+    padding-inline: .75rem;
+    border-radius: 1rem;
+    color: white;
+    font-size: .75rem;
+    font-weight: 650;
+  }
+  .lunch-receipt-replay:is(:hover, :focus-visible) { background-color: rgb(0 0 0 / 15%); }
+  .lunch-receipt-replay:focus-visible { outline-color: white; outline-offset: -3px; }
+  .lunch-receipt-replay svg { transition: transform 180ms ease-out; }
+  .lunch-receipt-replay:active svg { transform: rotate(-45deg); }
+  @keyframes tally-receipt-feed {
+    0% { transform: translateY(-87%); }
+    61% { transform: translateY(-12%); }
+    70% { transform: translateY(-12%); }
+    100% { transform: translateY(0); }
+  }
+  @keyframes tally-ink-in {
+    from { opacity: .35; }
+    to { opacity: 1; }
+  }
+}

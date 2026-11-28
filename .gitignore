@@ -37,8 +37,17 @@ test-results/
 blob-report/
 .vitest-cache/
 
-# Alat desain (folder kerja taste-skill)
+# Agent, instruksi lokal, dan artefak skill
+.agents/
+.claude/
+.codex/
+.cursor/
+.gemini/
 .taste-skill/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+skills-lock.json
 
 # OS / editor
 .DS_Store
@@ -46,6 +55,3 @@ blob-report/
 .vscode/*
 !.vscode/extensions.json
 .idea/
-
-# Setelan lokal Claude Code (izin per mesin)
-.claude/settings.local.json

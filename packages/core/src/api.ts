@@ -62,6 +62,7 @@ export interface CallableMap {
   createGroup: { input: CreateGroupInput; output: { groupId: string; memberId: string; duplicate: boolean } };
   updateGroup: { input: UpdateGroupInput; output: { ok: true } };
   closeGroup: { input: GroupOnlyInput; output: { ok: true } };
+  deleteGroup: { input: GroupOnlyInput; output: { ok: true } };
   addMember: { input: AddMemberInput; output: { memberId: string } };
   updateMember: { input: UpdateMemberInput; output: { ok: true } };
   createInvite: { input: CreateInviteInput; output: { inviteId: string; token: string; expiresAt: string } };

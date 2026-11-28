@@ -23,7 +23,7 @@ export function BalanceBars({
   meId: string | null;
 }) {
   const max = Math.max(1, ...members.map((m) => Math.abs(positions[m.id] ?? 0)));
-  const rows = [...members].sort((a, b) => (positions[b.id] ?? 0) - (positions[a.id] ?? 0) || a.order - b.order);
+  const rows = members.toSorted((a, b) => (positions[b.id] ?? 0) - (positions[a.id] ?? 0) || a.order - b.order);
 
   return (
     <ul className="flex flex-col" aria-label="Posisi tiap anggota">
@@ -31,12 +31,12 @@ export function BalanceBars({
         const value = positions[m.id] ?? 0;
         const ratio = Math.abs(value) / max;
         return (
-          // Ponsel: nama + nominal di atas, batang di bawah. Desktop: satu baris nama | batang | nominal.
+          // Nama dan nominal di atas batang supaya grafik tetap lebar di kolom ringkasan.
           <motion.li
             layout="position"
             transition={SPRING_LAYOUT}
             key={m.id}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-rule py-2.5 last:border-0 lg:min-h-12 lg:grid-cols-[10rem_minmax(0,1fr)_8.5rem] lg:gap-x-4 lg:py-1.5"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-rule py-2.5 last:border-0"
           >
             <div className="flex min-w-0 items-center gap-2.5">
               <MemberAvatar member={m} size="sm" />
@@ -47,10 +47,10 @@ export function BalanceBars({
                 </span>
               )}
             </div>
-            <div className="text-right text-[0.9375rem] font-bold lg:order-3">
+            <div className="text-right text-[0.9375rem] font-bold">
               <MoneyChange value={value} showDelta={false} />
             </div>
-            <div className="col-span-2 grid h-2 grid-cols-2 lg:order-2 lg:col-span-1" aria-hidden>
+            <div className="col-span-2 grid h-2 grid-cols-2" aria-hidden>
               <div className="flex justify-end overflow-hidden rounded-l-full bg-muted">
                 <motion.div
                   className="h-full w-full origin-right rounded-l-full bg-negative"

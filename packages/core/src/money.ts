@@ -69,7 +69,7 @@ export function allocateProportional(
   // Sisa rupiah yang belum terbagi selalu < jumlah anggota berpecahan > 0,
   // sehingga anggota berbobot nol tidak pernah menerima sisa.
   let leftover = bigTotal - rows.reduce((sum, r) => sum + r.amount, 0n);
-  const byRemainder = [...rows].sort((a, b) => {
+  const byRemainder = rows.toSorted((a, b) => {
     if (a.remainder !== b.remainder) return a.remainder > b.remainder ? -1 : 1;
     return a.index - b.index;
   });

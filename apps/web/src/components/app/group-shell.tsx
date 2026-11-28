@@ -2,7 +2,6 @@
 
 import { cn } from "cn";
 import { ChevronLeftIcon, EllipsisIcon, PlusIcon, SettingsIcon, UserPlusIcon, UsersRoundIcon } from "lucide-react";
-import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -19,7 +18,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useGroup } from "@/hooks/use-group";
 import { useOnline } from "@/hooks/use-online";
-import { SPRING_SNAPPY } from "@/lib/motion";
 import { activeSlug, GROUP_SETTINGS, GROUP_TABS, type GroupSection } from "./group-nav";
 
 export function GroupShell({ children }: { children: ReactNode }) {
@@ -59,7 +57,7 @@ export function GroupShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header style={{ viewTransitionName: "group-header" }} className="pt-safe sticky top-0 z-30 border-b bg-card">
+      <header style={{ viewTransitionName: "group-header" }} className="pt-safe sticky top-0 z-30 border-b bg-card lg:static">
         {/* Ponsel & tablet: kembali, nama grup, status simpan, menu. */}
         <div className="flex h-15 items-center gap-1 px-1.5 lg:hidden">
           <Button asChild variant="ghost" size="icon">
@@ -102,7 +100,7 @@ export function GroupShell({ children }: { children: ReactNode }) {
           </DropdownMenu>
         </div>
 
-        {/* Desktop: jejak + aksi utama. Menu bagian grup ada di sidebar. */}
+        {/* Desktop: jejak + aksi utama. Menu bagian grup tampil di bawahnya. */}
         <div className="mx-auto hidden h-15 w-full max-w-6xl items-center gap-3 px-7 lg:flex">
           <nav aria-label="Jejak" className="flex min-w-0 flex-1 items-center gap-2 text-sm">
             <Link href="/groups" transitionTypes={["nav-back"]} className="shrink-0 text-muted-foreground hover:text-foreground">
@@ -146,12 +144,26 @@ export function GroupShell({ children }: { children: ReactNode }) {
             </Button>
           )}
         </div>
+        <nav aria-label="Bagian grup" className="mx-auto hidden w-full max-w-6xl items-center gap-6 px-7 lg:flex">
+          {[...GROUP_TABS, GROUP_SETTINGS].map(({ slug, label, icon: Icon }) => (
+            <Link
+              key={slug}
+              href={slug ? `${base}/${slug}` : base}
+              transitionTypes={["nav-tab"]}
+              aria-current={current === slug ? "page" : undefined}
+              className="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-1 text-sm font-semibold text-muted-foreground hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:font-extrabold aria-[current=page]:text-primary"
+            >
+              <Icon className="size-4" aria-hidden /> {label}
+              {slug === "settle" && myPending > 0 && <Badge variant="warning">{myPending}<span className="sr-only"> transfer belum lunas</span></Badge>}
+            </Link>
+          ))}
+        </nav>
       </header>
 
       <main
         className={cn(
           "mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pt-5 lg:px-7 lg:pt-7",
-          isFormPage ? "pb-10" : "pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12",
+          isFormPage ? "pb-10" : "pb-4 lg:pb-12",
         )}
       >
         {!online && <OfflineNotice />}
@@ -190,22 +202,14 @@ function MobileTabBar({
       <Link
         key={tab.slug}
         href={tab.slug ? `${base}/${tab.slug}` : base}
-        transitionTypes={["nav-tab"]}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold text-muted-foreground",
+          "flex min-h-12 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-center text-[0.6875rem] leading-tight font-semibold text-muted-foreground active:bg-accent",
           active && "font-bold text-brand-ink",
         )}
       >
-        <span className="relative flex h-7 w-12 items-center justify-center">
-          {active && (
-            <motion.span
-              layoutId="group-tabbar-pill"
-              transition={SPRING_SNAPPY}
-              className="absolute inset-0 rounded-full bg-brand-soft"
-            />
-          )}
-          <Icon className="relative size-5" strokeWidth={active ? 2.2 : 1.8} />
+        <span className={cn("relative flex h-6 w-9 items-center justify-center rounded-lg", active && "bg-brand-soft")}>
+          <Icon className="size-[1.125rem]" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
           {badge !== null && (
             <span className="money absolute -top-1 right-0.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-negative px-1 text-[0.6875rem] font-extrabold text-card">
               {badge}
@@ -213,35 +217,34 @@ function MobileTabBar({
             </span>
           )}
         </span>
-        <span className="relative">{tab.label}</span>
+        <span>{tab.label}</span>
       </Link>
     );
   };
 
   return (
-    <nav
-      aria-label="Bagian grup"
+    <div
       style={{ viewTransitionName: "app-tabbar" }}
-      className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t bg-card lg:hidden"
+      className="group-mobile-dock sticky bottom-0 z-40 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-2 before:h-2 before:bg-linear-to-b before:from-transparent before:to-background lg:hidden"
     >
-      <div className="mx-auto flex h-[4.5rem] max-w-lg items-center px-1.5">
+      <nav
+        aria-label="Bagian grup"
+        className="mx-auto flex max-w-md items-center rounded-2xl border bg-card px-1 py-1.5 shadow-sm shadow-black/10 dark:shadow-black/25"
+      >
         {left.map(item)}
         {canAdd && (
-          <motion.div whileTap={{ scale: 0.95 }} transition={SPRING_SNAPPY} className="mx-1 shrink-0">
-            <Link
-              href={`${base}/transaksi/baru`}
-              transitionTypes={["nav-forward"]}
-              aria-label="Catat pengeluaran"
-              className="flex h-12 items-center gap-1.5 rounded-full bg-primary px-4.5 text-[0.9375rem] font-bold text-primary-foreground shadow-[0_1px_2px_rgb(23_6_100/0.12),0_8px_18px_-8px_rgb(91_91_214/0.7)]"
-            >
-              <PlusIcon className="size-5" strokeWidth={2.6} />
-              Catat
-            </Link>
-          </motion.div>
+          <Link
+            href={`${base}/transaksi/baru`}
+            aria-label="Catat pengeluaran"
+            className="mx-1 flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-primary px-2.5 text-sm font-bold text-primary-foreground active:bg-primary/90 sm:gap-1.5 sm:px-4"
+          >
+            <PlusIcon className="size-4" strokeWidth={2.5} aria-hidden />
+            Catat
+          </Link>
         )}
         {right.map(item)}
-      </div>
-    </nav>
+      </nav>
+    </div>
   );
 }
 

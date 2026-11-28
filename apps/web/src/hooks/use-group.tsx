@@ -67,7 +67,7 @@ export function GroupProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<GroupContextValue>(() => {
     const memberList = members.data ?? [];
-    const pendingList = (pending.data ?? []).slice().sort((a, b) => b.amount - a.amount);
+    const pendingList = (pending.data ?? []).toSorted((a, b) => b.amount - a.amount);
     const me = memberList.find((m) => m.uid === user?.uid) ?? null;
     return {
       groupId,

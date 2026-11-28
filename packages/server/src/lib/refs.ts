@@ -20,3 +20,4 @@ export const devicesCol = (uid: string) => userRef(uid).collection("devices");
 
 /** Koleksi khusus server (rules menolak semua akses klien). */
 export const rateLimitRef = (key: string) => db().collection("rateLimits").doc(key);
+export const deletedGroupsCol = () => db().collection("deletedGroups");
