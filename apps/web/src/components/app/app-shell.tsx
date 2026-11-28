@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, use, useEffect, type ReactNode } from "react";
 import { browser } from "react-dom";
 import { useAuth } from "@/hooks/use-auth";
-import { Sidebar } from "./sidebar";
+import { WorkspaceNav } from "./workspace-nav";
 
 /**
  * Kerangka area aplikasi (butuh login). Pemeriksaan login di sini hanya untuk UX;
@@ -15,9 +15,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   // saat prerender di server, AuthGate menangguhkan diri (use(browser())) sehingga
   // kerangka yang tampil, bukan subtree yang "dijatuhkan".
   return (
-    <div className="flex min-h-dvh">
-      <Suspense fallback={<SidebarPlaceholder />}>
-        <BrowserSidebar />
+    <div className="flex min-h-dvh flex-col">
+      <Suspense fallback={<ToolbarPlaceholder />}>
+        <BrowserWorkspaceNav />
       </Suspense>
       <div className="flex min-w-0 flex-1 flex-col">
         <Suspense fallback={<ContentSkeleton />}>
@@ -43,23 +43,23 @@ function AuthGate({ children }: { children: ReactNode }) {
   return children;
 }
 
-/** Sidebar membaca sesi & listener Firestore, jadi hanya dirender di peramban (seperti AuthGate). */
-function BrowserSidebar() {
-  use(browser("Sidebar membaca sesi Firebase Auth dan daftar grup yang hanya ada di peramban."));
-  return <Sidebar />;
+/** Navigasi membaca sesi & listener Firestore, jadi hanya dirender di peramban (seperti AuthGate). */
+function BrowserWorkspaceNav() {
+  use(browser("Navigasi membaca sesi Firebase Auth dan daftar grup yang hanya ada di peramban."));
+  return <WorkspaceNav />;
 }
 
 export function AppShellSkeleton() {
   return (
-    <div className="flex min-h-dvh">
-      <SidebarPlaceholder />
+    <div className="flex min-h-dvh flex-col">
+      <ToolbarPlaceholder />
       <ContentSkeleton />
     </div>
   );
 }
 
-function SidebarPlaceholder() {
-  return <div className="hidden w-62 shrink-0 border-r bg-card lg:block" />;
+function ToolbarPlaceholder() {
+  return <div className="hidden h-17 shrink-0 border-b bg-toolbar lg:block" />;
 }
 
 /** Kerangka isi: bentuk akhir dengan blok abu-abu seukuran konten aslinya (tanpa shimmer). */

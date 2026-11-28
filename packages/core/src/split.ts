@@ -93,7 +93,7 @@ export function computeSplits(spec: SplitSpec, ctx: SplitContext): Allocation[] 
       if (spec.memberIds.length === 0) throw new TallyError("empty_members", "Pilih minimal satu anggota.");
       assertUnique(spec.memberIds);
       spec.memberIds.forEach((id) => assertKnown(id, index));
-      const ordered = [...spec.memberIds].sort(byOrder(index));
+      const ordered = spec.memberIds.toSorted(byOrder(index));
       return normalize(splitEvenly(ctx.total, ordered), index);
     }
 
@@ -125,7 +125,7 @@ export function computeSplits(spec: SplitSpec, ctx: SplitContext): Allocation[] 
         }
         assertUnique(item.memberIds);
         item.memberIds.forEach((id) => assertKnown(id, index));
-        for (const share of splitEvenly(item.price, [...item.memberIds].sort(byOrder(index)))) {
+        for (const share of splitEvenly(item.price, item.memberIds.toSorted(byOrder(index)))) {
           subtotals.set(share.memberId, (subtotals.get(share.memberId) ?? 0) + share.amount);
         }
       }

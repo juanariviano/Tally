@@ -48,15 +48,28 @@ export default function ForgotPasswordPage() {
               Bila <strong>{email}</strong> terdaftar, tautan pengaturan ulang sudah dikirim. Cek juga folder spam.
             </p>
             <Button asChild variant="secondary" className="w-fit">
-              <Link href="/masuk">Kembali ke halaman masuk</Link>
+              <Link transitionTypes={["nav-back"]} href="/masuk">Kembali ke halaman masuk</Link>
             </Button>
           </div>
         ) : (
           <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
             <Field data-invalid={!!error}>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
-              <Input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              <FieldError>{error}</FieldError>
+              <FieldLabel htmlFor="reset-email">Email</FieldLabel>
+              <Input
+                id="reset-email"
+                type="email"
+                required
+                autoComplete="email"
+                spellCheck={false}
+                value={email}
+                aria-invalid={!!error}
+                aria-describedby={error ? "reset-email-error" : undefined}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError(null);
+                }}
+              />
+              <FieldError id="reset-email-error">{error}</FieldError>
             </Field>
             <Button type="submit" size="lg" disabled={busy || !email.includes("@")}>
               {busy && <Spinner />} Kirim tautan

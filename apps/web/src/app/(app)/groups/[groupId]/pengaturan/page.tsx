@@ -1,6 +1,7 @@
 "use client";
 
-import { ImageOffIcon, LockIcon } from "lucide-react";
+import { ImageOffIcon, LockIcon, Trash2Icon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { canCloseGroup, groupNameSchema } from "@tally/core";
@@ -15,6 +16,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,11 +35,17 @@ const INTERVALS = [
   { value: "14", label: "Dua minggu sekali" },
 ];
 
+const DELETE_CLOSED_ONLY = "Grup hanya bisa dihapus setelah ditutup.";
+
 export default function GroupSettingsPage() {
+  const router = useRouter();
   const { groupId, group, isAdmin, summary } = useGroup();
   const [name, setName] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showDeleteNotice, setShowDeleteNotice] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   if (!group || !summary) return <span className="block h-96 animate-pulse rounded-card bg-muted" />;
   const editable = isAdmin && group.status === "open";
@@ -80,6 +88,19 @@ export default function GroupSettingsPage() {
     } finally {
       setBusy(null);
       setConfirmClose(false);
+    }
+  }
+
+  async function deleteGroup() {
+    setBusy("delete");
+    setDeleteError(null);
+    try {
+      await call("deleteGroup", { groupId });
+      toast.success("Grup sudah dihapus.");
+      router.replace("/groups", { transitionTypes: ["nav-back"] });
+    } catch (error) {
+      setDeleteError(toCallError(error).message);
+      setBusy(null);
     }
   }
 
@@ -169,6 +190,62 @@ export default function GroupSettingsPage() {
             )}
           </div>
         </Panel>
+
+        {isAdmin && (
+          <Panel title="Hapus grup">
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-muted-foreground">
+                Hapus permanen grup yang sudah ditutup beserta riwayatnya untuk semua anggota.
+              </p>
+              <AlertDialog
+                open={confirmDelete}
+                onOpenChange={(open) => {
+                  if (busy === "delete") return;
+                  if (open && group.status !== "closed") {
+                    setShowDeleteNotice(true);
+                    return;
+                  }
+                  setDeleteError(null);
+                  setConfirmDelete(open);
+                }}
+              >
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" className="w-fit" disabled={busy !== null}>
+                    <Trash2Icon aria-hidden /> Hapus grup
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle className="wrap-anywhere">Hapus “{group.name}”?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Grup beserta transaksi, transfer, dan undangannya akan dihapus untuk semua anggota. Tindakan ini
+                      tidak bisa dibatalkan.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  {deleteError && <p role="alert" className="text-sm text-negative">{deleteError}</p>}
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={busy === "delete"}>Batal</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={(event) => {
+                        event.preventDefault();
+                        if (busy !== "delete") void deleteGroup();
+                      }}
+                      variant="destructive"
+                      disabled={busy === "delete"}
+                    >
+                      {busy === "delete" ? <><Spinner /> Menghapus…</> : "Hapus permanen"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+              {showDeleteNotice && group.status !== "closed" && (
+                <p role="alert" className="flex items-center gap-2 rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning-ink">
+                  <LockIcon className="size-4 shrink-0" aria-hidden /> {DELETE_CLOSED_ONLY}
+                </p>
+              )}
+            </div>
+          </Panel>
+        )}
       </div>
 
       <AlertDialog open={confirmClose} onOpenChange={setConfirmClose}>

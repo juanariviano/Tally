@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
- * Judul layar: kata benda, 24px/700 (bukan sapaan). Baris kedua opsional berisi temuan
+ * Judul layar menyebut tujuan halaman. Baris kedua opsional berisi temuan
  * atau cakupan data. Aksi utama di kanan judul.
  */
 export function PageHeader({
@@ -21,12 +21,12 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cn("flex flex-col gap-3", className)}>
+    <header className={cn("flex flex-col gap-2.5 pb-4", className)}>
       {back && (
         <Link
           href={back.href}
           transitionTypes={["nav-back"]}
-          className="-ml-2 inline-flex h-9 w-fit items-center gap-1 rounded-full px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1 rounded-full px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <ChevronLeftIcon className="size-4" />
           {back.label}
@@ -34,7 +34,7 @@ export function PageHeader({
       )}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-2xl leading-tight font-bold tracking-[-0.02em] text-balance">{title}</h1>
+          <h1 className="font-heading text-[clamp(2.5rem,2rem+1.6vw,3.75rem)] leading-none font-bold tracking-[-0.065em] text-balance">{title}</h1>
           {subtitle && <p className="text-[0.9375rem] text-muted-foreground">{subtitle}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
@@ -43,7 +43,7 @@ export function PageHeader({
   );
 }
 
-/** Kartu datar: putih, radius 16px, garis tipis 1px, tanpa bayangan (gaya v2). */
+/** Panel untuk satu kelompok data atau bidang formulir. */
 export function Panel({
   title,
   action,
@@ -60,8 +60,8 @@ export function Panel({
   return (
     <section className={cn("rounded-card border bg-card text-card-foreground", className)}>
       {(title || action) && (
-        <div className="flex items-center justify-between gap-3 px-5 pt-4">
-          {title && <h2 className="text-[0.9375rem] font-bold">{title}</h2>}
+        <div className="flex items-center justify-between gap-3 px-5 pt-5">
+          {title && <h2 className="text-base font-bold tracking-tight">{title}</h2>}
           {action}
         </div>
       )}

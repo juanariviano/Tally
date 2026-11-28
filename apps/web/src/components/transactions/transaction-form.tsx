@@ -24,7 +24,7 @@ import {
 } from "@tally/core";
 import { MemberAvatar } from "@/components/members/member-avatar";
 import { MemberChip, MemberChips } from "@/components/members/member-chips";
-import { Money } from "@/components/money/money";
+import { Money, MoneyChange } from "@/components/money/money";
 import { Panel } from "@/components/layout/page-header";
 import { Segmented } from "@/components/ui-extra/segmented";
 import { Button } from "@/components/ui/button";
@@ -260,7 +260,7 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start"
+      className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start"
       noValidate
     >
       {/*
@@ -270,7 +270,7 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
        */}
       <div className="contents lg:flex lg:flex-col lg:gap-4">
         {/* Nominal & judul — dua hal yang paling sering diisi, paling atas. */}
-        <section className="order-1 flex flex-col gap-4 rounded-card border bg-card p-4.5 lg:p-5">
+        <section className="order-1 flex flex-col gap-4 rounded-card border border-brand-ink/20 bg-brand-soft p-5 sm:p-7">
           <div className="flex flex-col gap-2">
             <Label htmlFor="tx-total" className="text-sm text-muted-foreground">
               {values.splitMode === "itemized" ? "Total di struk (termasuk PB1 & service)" : "Jumlah"}
@@ -632,9 +632,9 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
 
       </div>
 
-      <div className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-4">
+      <div className="contents lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-4">
         {/* Pratinjau — hasil perhitungan yang sama persis dengan yang disimpan server. */}
-        <Panel className="order-4" title="Bagian tiap orang">
+        <Panel className="order-4 overflow-hidden border-t-4 border-t-primary bg-raised" title="Bagian tiap orang">
           {preview.ok ? (
             <ul className="flex flex-col divide-y divide-rule">
               {preview.built.splits.map((s) => {
@@ -643,11 +643,11 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
                   <li key={s.memberId} className="flex items-center gap-3 py-2.5">
                     {m && <MemberAvatar member={m} size="sm" />}
                     <span className="flex-1 truncate text-[0.9375rem]">{s.memberId === meId ? "Kamu" : m?.displayName}</span>
-                    <Money value={s.amount} className="font-semibold" />
+                    <MoneyChange value={s.amount} signed={false} tone="neutral" showDelta={false} className="font-semibold" />
                   </li>
                 );
               })}
-              <li className="flex items-center justify-between pt-3 text-sm">
+              <li className="flex items-center justify-between border-t border-dashed border-input pt-3 text-sm">
                 <span className="text-muted-foreground">Total</span>
                 <span className="flex items-center gap-1.5 font-semibold text-positive">
                   <CheckCircle2Icon className="size-4" /> <Money value={preview.built.total} />

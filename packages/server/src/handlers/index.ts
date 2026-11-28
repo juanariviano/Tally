@@ -10,7 +10,7 @@
 import type { CallableName } from "@tally/core";
 import type { ApiHandler } from "../http";
 import { registerDeviceHandler, unregisterDeviceHandler } from "./devices";
-import { closeGroupHandler, createGroupHandler, updateGroupHandler } from "./groups";
+import { closeGroupHandler, createGroupHandler, deleteGroupHandler, updateGroupHandler } from "./groups";
 import { createInviteHandler, joinGroupHandler, listInvitesHandler, previewInviteHandler, revokeInviteHandler } from "./invites";
 import { addMemberHandler, updateMemberHandler } from "./members";
 import { scanReceiptHandler } from "./receipts";
@@ -29,6 +29,7 @@ export const HANDLERS = {
   createGroup: createGroupHandler,
   updateGroup: updateGroupHandler,
   closeGroup: closeGroupHandler,
+  deleteGroup: deleteGroupHandler,
   addMember: addMemberHandler,
   updateMember: updateMemberHandler,
   createInvite: createInviteHandler,

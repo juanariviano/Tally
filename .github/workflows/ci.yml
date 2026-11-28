@@ -55,3 +55,12 @@ jobs:
         env:
           NEXT_PUBLIC_USE_EMULATORS: "true"
           NEXT_TELEMETRY_DISABLED: "1"
+
+      - name: Install browser Playwright
+        run: pnpm --filter @tally/web exec playwright install --with-deps chromium firefox webkit
+
+      - name: Smoke test lintas browser
+        run: pnpm test:e2e web-platform.spec.ts
+        env:
+          NEXT_PUBLIC_USE_EMULATORS: "true"
+          NEXT_TELEMETRY_DISABLED: "1"

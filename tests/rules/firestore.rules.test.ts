@@ -188,6 +188,13 @@ describe("bukti bayar (settlementProofs, pengganti storage.rules)", () => {
     await assertFails(getDoc(doc(env.authenticatedContext("alice").firestore(), "groups/gP/settlementProofs/tanpa-transfer")));
   });
 
+  it("bukti yang menunggu pembersihan setelah grup dihapus tidak bisa dibuka pihak transfer", async () => {
+    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), "groups/gP")));
+    for (const uid of ["budi", "carol", "alice"]) {
+      await assertFails(getDoc(doc(env.authenticatedContext(uid).firestore(), "groups/gP/settlementProofs/s1")));
+    }
+  });
+
   it("klien tidak bisa menulis atau menghapus bukti, termasuk pihak transfer (hanya server)", async () => {
     const budi = env.authenticatedContext("budi").firestore();
     await assertFails(setDoc(doc(budi, "groups/gP/settlementProofs/s1"), { mimeType: "image/jpeg", size: 1 }));

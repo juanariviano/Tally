@@ -37,6 +37,7 @@ export default function SignUpPage() {
     resolver: zodResolver(schema),
     defaultValues: { name: user?.displayName ?? "", email: "", password: "" },
   });
+  const { errors, isSubmitting } = form.formState;
 
   async function onSubmit(values: FormOut) {
     try {
@@ -82,31 +83,56 @@ export default function SignUpPage() {
         </div>
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-          <Field data-invalid={!!form.formState.errors.name}>
-            <FieldLabel htmlFor="name">Nama panggilan</FieldLabel>
-            <Input id="name" autoComplete="nickname" {...form.register("name")} />
-            <FieldError>{form.formState.errors.name?.message}</FieldError>
+          <Field data-invalid={!!errors.name}>
+            <FieldLabel htmlFor="signup-name">Nama panggilan</FieldLabel>
+            <Input
+              id="signup-name"
+              autoComplete="nickname"
+              required
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name?.message ? "signup-name-error" : undefined}
+              {...form.register("name")}
+            />
+            <FieldError id="signup-name-error">{errors.name?.message}</FieldError>
           </Field>
-          <Field data-invalid={!!form.formState.errors.email}>
-            <FieldLabel htmlFor="email">Email</FieldLabel>
-            <Input id="email" type="email" autoComplete="email" inputMode="email" {...form.register("email")} />
-            <FieldError>{form.formState.errors.email?.message}</FieldError>
+          <Field data-invalid={!!errors.email}>
+            <FieldLabel htmlFor="signup-email">Email</FieldLabel>
+            <Input
+              id="signup-email"
+              type="email"
+              autoComplete="username"
+              inputMode="email"
+              spellCheck={false}
+              required
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email?.message ? "signup-email-error" : undefined}
+              {...form.register("email")}
+            />
+            <FieldError id="signup-email-error">{errors.email?.message}</FieldError>
           </Field>
-          <Field data-invalid={!!form.formState.errors.password}>
-            <FieldLabel htmlFor="password">Kata sandi</FieldLabel>
-            <Input id="password" type="password" autoComplete="new-password" aria-describedby="password-hint" {...form.register("password")} />
-            <FieldDescription id="password-hint">Minimal 8 karakter.</FieldDescription>
-            <FieldError>{form.formState.errors.password?.message}</FieldError>
+          <Field data-invalid={!!errors.password}>
+            <FieldLabel htmlFor="signup-password">Kata sandi</FieldLabel>
+            <Input
+              id="signup-password"
+              type="password"
+              autoComplete="new-password"
+              required
+              aria-invalid={!!errors.password}
+              aria-describedby={errors.password?.message ? "signup-password-error" : "signup-password-hint"}
+              {...form.register("password")}
+            />
+            <FieldDescription id="signup-password-hint">Minimal 8 karakter.</FieldDescription>
+            <FieldError id="signup-password-error">{errors.password?.message}</FieldError>
           </Field>
-          <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="mt-2">
-            {form.formState.isSubmitting && <Spinner />}
+          <Button type="submit" size="lg" disabled={isSubmitting} className="mt-2">
+            {isSubmitting && <Spinner />}
             Buat akun
           </Button>
         </form>
 
         <p className="text-center text-sm text-muted-foreground">
           Sudah punya akun?{" "}
-          <Link href="/masuk" className="font-semibold text-primary">
+          <Link transitionTypes={["nav-tab"]} href="/masuk" className="font-semibold text-primary">
             Masuk
           </Link>
         </p>

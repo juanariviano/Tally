@@ -10,11 +10,13 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Tally",
     description: "Catat pengeluaran bersama, hitung siapa berutang ke siapa, dan tandai transfer lunas.",
     lang: "id",
+    // Pertahankan identitas instalasi lama, yang sebelumnya diturunkan dari start_url.
+    id: "/groups",
     start_url: "/groups",
     scope: "/",
     display: "standalone",
-    background_color: "#f9f9fb",
-    theme_color: "#5b5bd6",
+    background_color: "#f5f3ea",
+    theme_color: "#225a47",
     icons: [
       { src: "/pwa-icon/192", sizes: "192x192", type: "image/png", purpose: "maskable" },
       { src: "/pwa-icon/512", sizes: "512x512", type: "image/png", purpose: "maskable" },

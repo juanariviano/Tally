@@ -297,3 +297,21 @@ cahaya bergaris diredupkan (opacity 0,18).
 **Biaya Firestore baru:** sidebar memakai query "grup saya" yang sama dengan halaman Grup saya
 (maks 50 dokumen). SDK berbagi listener untuk query identik, jadi di halaman itu tidak ada
 pembacaan tambahan; di halaman grup ada satu listener ≤ 50 dokumen grup (+1 per perubahan).
+
+## Buku patungan (November 2026)
+
+Beranda, formulir akun, dan ruang grup memakai latar kertas hangat (#F8F7F2), tinta gelap (#222720), dan biru (#304DC4) untuk aksi. Judul halaman memakai Instrument Serif. Plus Jakarta Sans dipakai untuk kontrol, nama anggota, dan semua nominal rupiah. Warna saldo tetap menyatakan perlu membayar atau akan menerima.
+
+Beranda dan halaman akun menampilkan struk HTML di atas bidang biru berkisi. CSS membentuk celah printer dan tepi kertas. Nominal mengikuti harga awal kalkulator. Di beranda ponsel, struk mengikuti teks dan kedua aksi utama. Di ruang grup, kartu posisi pribadi mendahului transfer dan anggota. Pratinjau “Bagian tiap orang” di formulir memakai garis atas biru dan pemisah total seperti struk. Semua warna antarmuka mempunyai padanan mode gelap.
+
+## Rombak visual Tally (28 November 2026)
+
+Palet berikut berlaku untuk UI baru. Aplikasi memakai terong (#2E1B43), ungu (#5C348A), lilac (#EEE1FA), dan latar terang (#F8F5FB). Mode gelap memakai latar #1A1422 dan aksi lilac #D7B9F6. Status keuangan tetap diberi label dan warna semantik. Limau (#E1F78C) menandai aksen di latar gelap. Judul memakai Bricolage Grotesque. Teks kontrol dan nominal memakai Plus Jakarta Sans.
+
+Beranda memperlihatkan struk CSS, lalu tiga langkah dari pencatatan hingga pelunasan. Di desktop, ilustrasi contoh berubah mengikuti langkah yang sedang dibaca. Di ponsel dan mode Kurangi Gerakan, tiap langkah menampilkan contohnya langsung. Kalkulator menggunakan data contoh yang sama. Ruang grup memakai kartu saldo utama, ringkasan grup, dan permukaan yang lebih ringan untuk tabel dan formulir.
+
+## Palet pinus dan tata letak ruang kerja
+
+Palet ini menggantikan palet rombak sebelumnya. Warna utama #225A47, permukaan terang #F5F3EA, dan area kontras tinggi #13362C. Jingga #F8BF76 dipakai pada panggung struk dan tombol penutup. Mint terang digunakan pada aksi di mode gelap. Token di `globals.css` menerapkan warna ke komponen bersama.
+
+Beranda dimulai dengan judul terpusat, panggung simulasi struk, kalkulator, lalu tiga kartu panduan. Ruang kerja desktop memakai bilah navigasi atas dan tab horizontal di dalam grup. Daftar grup memakai baris, sementara ringkasan mengelompokkan saldo pribadi dan statistik, tindakan transfer, aktivitas terkini, serta saldo anggota. Di ponsel, navigasi grup tetap berada di bagian bawah layar.

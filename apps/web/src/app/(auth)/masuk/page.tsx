@@ -31,6 +31,7 @@ export default function SignInPage() {
   const { user, ready } = useAuth();
   const [googleBusy, setGoogleBusy] = useState(false);
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: "", password: "" } });
+  const { errors, isSubmitting } = form.formState;
 
   // Sudah masuk dengan akun permanen → langsung lanjut.
   useEffect(() => {
@@ -85,30 +86,48 @@ export default function SignInPage() {
         </div>
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-          <Field data-invalid={!!form.formState.errors.email}>
+          <Field data-invalid={!!errors.email}>
             <FieldLabel htmlFor="email">Email</FieldLabel>
-            <Input id="email" type="email" autoComplete="email" inputMode="email" {...form.register("email")} />
-            <FieldError>{form.formState.errors.email?.message}</FieldError>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="username"
+              inputMode="email"
+              spellCheck={false}
+              required
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email?.message ? "signin-email-error" : undefined}
+              {...form.register("email")}
+            />
+            <FieldError id="signin-email-error">{errors.email?.message}</FieldError>
           </Field>
-          <Field data-invalid={!!form.formState.errors.password}>
+          <Field data-invalid={!!errors.password}>
             <div className="flex items-center justify-between">
               <FieldLabel htmlFor="password">Kata sandi</FieldLabel>
-              <Link href="/lupa-sandi" className="text-sm font-medium text-primary">
+              <Link transitionTypes={["nav-forward"]} href="/lupa-sandi" className="text-sm font-medium text-primary">
                 Lupa?
               </Link>
             </div>
-            <Input id="password" type="password" autoComplete="current-password" {...form.register("password")} />
-            <FieldError>{form.formState.errors.password?.message}</FieldError>
+            <Input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              aria-invalid={!!errors.password}
+              aria-describedby={errors.password?.message ? "signin-password-error" : undefined}
+              {...form.register("password")}
+            />
+            <FieldError id="signin-password-error">{errors.password?.message}</FieldError>
           </Field>
-          <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="mt-2">
-            {form.formState.isSubmitting && <Spinner />}
+          <Button type="submit" size="lg" disabled={isSubmitting} className="mt-2">
+            {isSubmitting && <Spinner />}
             Masuk
           </Button>
         </form>
 
         <p className="text-center text-sm text-muted-foreground">
           Belum punya akun?{" "}
-          <Link href={`/daftar${next !== "/groups" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-primary">
+          <Link transitionTypes={["nav-tab"]} href={`/daftar${next !== "/groups" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-primary">
             Daftar dengan email
           </Link>
         </p>

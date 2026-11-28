@@ -22,7 +22,7 @@ export function GlobalFrame({ children }: { children: ReactNode }) {
           </Link>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl px-4 pt-6 pb-16 lg:px-8 lg:pt-12">{children}</main>
+      <main className="mx-auto w-full max-w-5xl px-4 pt-6 pb-16 lg:px-8 lg:pt-12">{children}</main>
     </>
   );
 }

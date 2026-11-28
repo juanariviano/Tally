@@ -6,7 +6,7 @@ import { cn } from "cn";
  */
 export function LogoMark({ className, title = "Tally" }: { className?: string; title?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={cn("size-8", className)} role="img" aria-label={title}>
+    <svg viewBox="0 0 32 32" className={cn("size-8", className)} role={title ? "img" : undefined} aria-label={title || undefined} aria-hidden={!title || undefined}>
       <rect width="32" height="32" rx="9" className="fill-primary" />
       <g className="stroke-primary-foreground" strokeWidth="2.6" strokeLinecap="round" fill="none">
         <path d="M9.5 9v14M13.5 9v14M17.5 9v14M21.5 9v14" />
@@ -18,9 +18,9 @@ export function LogoMark({ className, title = "Tally" }: { className?: string; t
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
+    <span className={cn("inline-flex items-center gap-2.5", className)}>
       <LogoMark className="size-8" title="" />
-      <span className="text-[1.375rem] leading-none font-extrabold tracking-[-0.04em]">Tally</span>
+      <span className="text-[1.65rem] leading-none font-extrabold tracking-[-0.04em]">Tally</span>
     </span>
   );
 }

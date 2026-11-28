@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -11,7 +11,7 @@ export function HeaderCta({ size = "default" }: { size?: "default" | "lg" }) {
   const signedIn = ready && user;
   return (
     <Button asChild size={size}>
-      <Link href={signedIn ? "/groups" : "/daftar"}>
+      <Link href={signedIn ? "/groups" : "/daftar"} transitionTypes={["nav-forward"]}>
         {signedIn ? "Buka grup saya" : "Mulai gratis"}
         <ArrowRightIcon />
       </Link>
@@ -26,9 +26,10 @@ export function SignInLink() {
   return (
     <Link
       href={signedIn ? "/groups" : "/masuk"}
-      className="inline-flex h-10 items-center rounded-full border border-primary px-4.5 text-[0.9375rem] font-semibold text-primary transition-colors hover:bg-brand-soft"
+      transitionTypes={["nav-forward"]}
+      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-foreground/30 px-5 text-sm font-semibold transition-colors hover:border-foreground hover:bg-card"
     >
-      {signedIn ? "Buka grup saya" : "Masuk"}
+      {signedIn ? "Buka grup saya" : "Masuk"} <ArrowUpRightIcon size={16} aria-hidden />
     </Link>
   );
 }

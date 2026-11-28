@@ -11,3 +11,17 @@ dan [docs/ARSITEKTUR.md](../../docs/ARSITEKTUR.md).
 - `src/lib/images.ts` — kompres foto struk & bukti bayar, buka bukti dari Firestore
 - `vercel.json` — region `sin1` dan jadwal cron
 - `e2e/` — test Playwright
+
+## Dukungan browser
+
+Target minimum Tally adalah Chrome dan Edge 111+, Firefox 128+, serta Safari dan Safari iOS 16.4+,
+mengikuti irisan dukungan Next.js dan Tailwind CSS 4. CI menjalankan smoke test dengan Chromium,
+Firefox, serta WebKit dengan profil iPhone. Versi browser yang dibundel Playwright mengikuti versi
+Playwright yang dipakai proyek.
+
+## Content Security Policy
+
+CSP membatasi target submit form ke origin Tally serta memblokir elemen `<base>`, plugin, dan embedding.
+Sebelum menegakkan `script-src`, validasi kebijakan di preview lewat report-only pada alur Google Sign-In
+dan App Check. Kebijakan itu juga perlu mencakup skrip inline yang dipakai Next.js untuk hidrasi
+halaman statis dan streaming.
