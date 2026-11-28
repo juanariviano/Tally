@@ -195,3 +195,111 @@ test("admin mendapat pemberitahuan untuk grup aktif dan bisa menghapus grup sete
   await page.goto(settings);
   await expect(page.getByText("Grup tidak ditemukan", { exact: true })).toBeVisible();
 });
+
+test("struk bisa dipilih dari kamera atau galeri dan nama item panjang tetap terbaca", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await masuk(page);
+  await bukaGrupBali(page);
+  await page.getByRole("link", { name: "Catat pengeluaran" }).first().click();
+
+  const sharing = page.getByRole("radiogroup", { name: "Cara membagi" });
+  const options = sharing.getByRole("radio");
+  await expect(options).toHaveCount(5);
+  expect(await options.evaluateAll((buttons) => buttons.every((button) => {
+    const label = button.querySelector("span")!;
+    const box = button.getBoundingClientRect();
+    return box.height >= 44 && box.width >= 44 && label.scrollWidth <= label.clientWidth + 1;
+  }))).toBe(true);
+  const exact = sharing.getByRole("radio", { name: "Nominal" });
+  await exact.click();
+  await expect(exact).toHaveAttribute("aria-checked", "true");
+  await exact.click();
+  await expect(exact).toHaveAttribute("aria-checked", "true");
+
+  const merchant = `Uji struk ${Date.now()}`;
+  const itemName = "Nasi bakar ayam kemangi dengan sambal matah, lalapan, dan kerupuk ekstra renyah";
+  await page.route("**/api/scanReceipt", (route) => route.fulfill({
+    json: {
+      result: {
+        receipt: {
+          merchant, date: null, items: [{ name: itemName, quantity: 2, total: 22_000 }],
+          subtotal: 22_000, tax: 2_420, service: 2_200, discount: 0, otherCharges: 0, total: 26_620,
+        },
+        needsReview: false, issues: [], remainingToday: 19,
+      },
+    },
+  }));
+
+  for (const { label, capture } of [{ label: "Ambil foto", capture: "environment" }, { label: "Unggah foto", capture: null }]) {
+    const opening = page.waitForEvent("filechooser");
+    const action = page.getByRole("button", { name: label, exact: true });
+    await action.click();
+    const picker = await opening;
+    expect(await picker.element().getAttribute("capture")).toBe(capture);
+
+    const scanned = page.waitForResponse((response) => response.url().endsWith("/api/scanReceipt"));
+    await picker.setFiles({
+      name: "struk.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=", "base64"),
+    });
+    expect((await scanned).ok()).toBe(true);
+    await expect(action).toBeEnabled();
+  }
+
+  await expect(sharing.getByRole("radio", { name: "Struk", exact: true })).toHaveAttribute("aria-checked", "true");
+  const summary = page.getByRole("article", { name: "Hasil scan struk" });
+  await expect(summary.getByRole("heading", { name: "Struk terbaca" })).toBeVisible();
+  await expect(summary.getByText("Pajak", { exact: true })).toBeVisible();
+  await expect(summary.getByText("Rp26.620", { exact: true })).toBeVisible();
+
+  const name = page.getByRole("textbox", { name: "Nama item 1" });
+  await expect(name).toHaveValue(itemName);
+  expect(await name.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+  const nameBox = (await name.boundingBox())!;
+  const priceBox = (await page.getByRole("textbox", { name: "Harga item 1" }).boundingBox())!;
+  expect(priceBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height);
+
+  const saved = page.waitForResponse((response) => response.url().endsWith("/api/addTransaction"));
+  await page.getByRole("button", { name: /Simpan/ }).click();
+  expect((await saved).ok()).toBe(true);
+  await page.getByRole("link", { name: new RegExp(merchant) }).click();
+  const savedItem = page.getByText(itemName, { exact: true });
+  await expect(savedItem).toBeVisible();
+  await expect(savedItem).toHaveCSS("overflow-wrap", "anywhere");
+});
+
+test("nama panjang tetap terlihat utuh saat membagi berdasarkan nominal di ponsel", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await masuk(page);
+
+  const friend = "Muhammad Adityawarman Putra Kusuma";
+  await page.getByRole("button", { name: "Buat grup" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("#group-name").fill(`Uji nominal ${Date.now()}`);
+  await dialog.locator("#display-name").fill("Juan");
+  await dialog.getByRole("textbox", { name: "Nama teman (opsional)" }).fill(friend);
+  await dialog.getByRole("button", { name: "Tambah nama teman" }).click();
+  await dialog.getByRole("button", { name: "Buat grup" }).click();
+  await page.waitForURL(/\/groups\/[^/]+$/);
+  await page.goto(`${page.url()}/transaksi/baru`);
+
+  await page.locator("#tx-total").fill("250000");
+  await page.getByRole("radio", { name: "Nominal", exact: true }).click();
+  const amount = page.getByRole("textbox", { name: `Bagian ${friend}`, exact: true });
+  await amount.fill("250000");
+  await expect(amount).toHaveValue("250.000");
+  const name = page.locator("label").getByText(friend, { exact: true });
+  await expect(name).toBeVisible();
+  expect(await name.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+  const nameBox = (await name.boundingBox())!;
+  const amountBox = (await amount.boundingBox())!;
+  expect(amountBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height);
+  const amountField = (await amount.locator("..").boundingBox())!;
+  const memberRow = (await name.locator("xpath=../..").boundingBox())!;
+  expect(amountField.x + amountField.width).toBeLessThanOrEqual(memberRow.x + memberRow.width);
+
+  const preview = page.getByRole("heading", { name: "Bagian tiap orang" }).locator("xpath=ancestor::section[1]");
+  await expect(preview.getByText(friend, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Simpan/ })).toBeEnabled();
+});

@@ -6,7 +6,8 @@ import { MemberAvatar } from "@/components/members/member-avatar";
 import { calculateLunchReceipt, people, sharedDish } from "@/components/landing/receipt-example";
 import { Logo } from "@/components/brand/logo";
 import { LunchReceipt } from "@/components/landing/lunch-receipt";
-import { HeaderCta, SignInLink } from "@/components/landing/header-cta";
+import { HeaderCta } from "@/components/landing/header-cta";
+import { LandingHeader } from "@/components/landing/landing-header";
 import { ExpenseStory } from "@/components/landing/expense-story";
 import { Reveal } from "@/components/landing/reveal";
 import { LiveReceipt } from "@/components/landing/live-receipt";
@@ -45,19 +46,11 @@ export default function LandingPage() {
         Langsung ke konten
       </a>
       <div className="landing-progress" aria-hidden />
-      <header className="nav landing-header">
-        <div className="wrap landing-nav">
-          <Link href="/" aria-label="Tally — beranda">
-            <ViewTransition name="public-tally-logo" default="none" share="public-brand"><Logo /></ViewTransition>
-          </Link>
-          <nav aria-label="Navigasi halaman" className="landing-links">
-            <a href="#cara-kerja">Cara kerja</a>
-            <a href="#coba">Kalkulator</a>
-            <a href="#fitur">Tanya jawab</a>
-          </nav>
-          <SignInLink />
-        </div>
-      </header>
+      <LandingHeader>
+        <Link href="/" aria-label="Tally — beranda">
+          <ViewTransition name="public-tally-logo" default="none" share="public-brand"><Logo /></ViewTransition>
+        </Link>
+      </LandingHeader>
 
       <main id="utama">
         <section className="hero-section" aria-labelledby="hero-judul">

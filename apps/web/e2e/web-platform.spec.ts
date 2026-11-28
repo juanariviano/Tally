@@ -13,6 +13,51 @@ test("halaman utama merespons preferensi sistem dan mengirim CSP serta manifest"
   expect(await manifest.json()).toMatchObject({ id: "/groups", start_url: "/groups", display: "standalone" });
 });
 
+test("menu hamburger landing membuka ruang untuk tautan dan menutup saat pindah bagian", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+
+  const header = page.getByRole("banner");
+  const toggle = header.getByRole("button", { name: /menu/ });
+  const nav = header.getByRole("navigation", { name: "Navigasi halaman" });
+  const calculator = nav.getByRole("link", { name: "Kalkulator" });
+
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(nav).toBeHidden();
+  await toggle.focus();
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(nav).toBeVisible();
+  await expect(header.getByRole("link", { name: "Masuk", exact: true })).toBeVisible();
+  await expect(page.locator("#landing-menu")).toHaveCSS("animation-name", "landing-menu-enter");
+  const headerBox = await header.boundingBox();
+  const mainBox = await page.getByRole("main").boundingBox();
+  expect(mainBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height);
+
+  await calculator.focus();
+  await calculator.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(nav).toBeHidden();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toggle.click();
+  await expect(page.locator("#landing-menu")).toHaveCSS("animation-name", "none");
+  await calculator.click();
+  await expect(page).toHaveURL(/#coba$/);
+  await expect(nav).toBeHidden();
+  await expect.poll(() => page.locator("#coba").evaluate((section) => section.getBoundingClientRect().top)).toBeCloseTo(0, 0);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(toggle).toBeHidden();
+  await expect(nav).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 720 });
+  await toggle.click();
+  await header.getByRole("link", { name: "Masuk", exact: true }).click();
+  await expect(page).toHaveURL(/\/masuk$/);
+});
+
 for (const { route, submit, passwordAutocomplete } of [
   { route: "/masuk", submit: "Masuk", passwordAutocomplete: "current-password" },
   { route: "/daftar", submit: "Buat akun", passwordAutocomplete: "new-password" },

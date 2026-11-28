@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { CheckCircle2Icon, PlusIcon, Trash2Icon, TriangleAlertIcon, UsersRoundIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import {
@@ -205,12 +205,15 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
     if (getValues("category") === "lainnya") setValue("category", "makan");
     items.replace(
       result.receipt.items.length
-        ? result.receipt.items.map((item) => ({
-            key: newId(),
-            name: item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name,
-            price: String(item.total),
-            memberIds: everyone,
-          }))
+        ? result.receipt.items.map((item) => {
+            const nameWithQuantity = `${item.name} ×${item.quantity}`;
+            return {
+              key: newId(),
+              name: item.quantity > 1 && nameWithQuantity.length <= LIMITS.titleMax ? nameWithQuantity : item.name,
+              price: String(item.total),
+              memberIds: everyone,
+            };
+          })
         : [{ key: newId(), name: "", price: "", memberIds: everyone }],
     );
   }
@@ -304,45 +307,16 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
             />
             <p className="text-xs text-muted-foreground">Ketik satu kalimat seperti “Bensin 150rb” — nominalnya terisi otomatis.</p>
           </div>
-          {!editing && (
-            <div className="flex flex-wrap items-center gap-3">
-              <ReceiptScanButton groupId={groupId} onScanned={applyScan} />
-            </div>
-          )}
+          {!editing && <ReceiptScanButton groupId={groupId} onScanned={applyScan} />}
           <AnimatePresence>
-            {scan && (
-              <motion.div
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0, transition: { duration: DURATION.base, ease: EASE_OUT } }}
-                exit={{ opacity: 0 }}
-                className={cn(
-                  "flex flex-col gap-1.5 rounded-xl px-4 py-3 text-sm",
-                  scan.needsReview ? "border border-warning-line bg-warning-soft text-warning-ink" : "bg-positive-soft text-positive-ink",
-                )}
-                role="status"
-              >
-                <p className="flex items-center gap-2 font-semibold">
-                  {scan.needsReview ? <TriangleAlertIcon className="size-4" /> : <CheckCircle2Icon className="size-4" />}
-                  {scan.needsReview ? "Periksa lagi hasil scan" : "Struk terbaca"}
-                </p>
-                <p className="money">
-                  Subtotal {formatRupiah(scan.receipt.subtotal)} · Pajak {formatRupiah(scan.receipt.tax)} · Service{" "}
-                  {formatRupiah(scan.receipt.service)}
-                  {scan.receipt.discount ? ` · Diskon ${formatRupiah(scan.receipt.discount)}` : ""} · Total{" "}
-                  {formatRupiah(scan.receipt.total)}
-                </p>
-                {scan.issues.map((issue) => (
-                  <p key={issue}>{issue}</p>
-                ))}
-                <p className="text-xs opacity-80">Sisa kuota scan hari ini: {scan.remainingToday}</p>
-              </motion.div>
-            )}
+            {scan && <ScanSummary result={scan} />}
           </AnimatePresence>
         </section>
 
         {/* Siapa membayar */}
         <Panel
           className="order-2"
+          bodyClassName="@container"
           title="Dibayar oleh"
           action={
             <label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
@@ -381,17 +355,20 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
                   const m = membersById.get(id);
                   if (!m) return null;
                   return (
-                    <div key={id} className="flex items-center gap-3">
-                      <MemberAvatar member={m} size="sm" />
-                      <span className="w-24 truncate text-sm font-medium">{id === meId ? "Kamu" : m.displayName}</span>
-                      <Controller
-                        control={control}
-                        name={`payerAmounts.${id}`}
-                        render={({ field }) => (
-                          <AmountInput value={field.value ?? ""} onValueChange={field.onChange} className="flex-1" aria-label={`Dibayar ${m.displayName}`} />
-                        )}
-                      />
-                    </div>
+                    <Controller
+                      key={id}
+                      control={control}
+                      name={`payerAmounts.${id}`}
+                      render={({ field }) => (
+                        <MemberAmountRow
+                          member={m}
+                          isSelf={id === meId}
+                          ariaLabel={`Dibayar ${m.displayName}`}
+                          value={field.value ?? ""}
+                          onValueChange={field.onChange}
+                        />
+                      )}
+                    />
                   );
                 })}
                 <RemainingHint target={draft.total} sum={payerSum} label="dibayar" />
@@ -401,13 +378,19 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
         </Panel>
 
         {/* Cara membagi */}
-        <Panel className="order-3" title="Dibagi">
+        <Panel className="order-3" bodyClassName="@container" title="Dibagi">
           <div className="flex flex-col gap-4">
             <Controller
               control={control}
               name="splitMode"
               render={({ field }) => (
-                <Segmented ariaLabel="Cara membagi" value={field.value} onChange={field.onChange} options={SPLIT_OPTIONS} />
+                <Segmented
+                  ariaLabel="Cara membagi"
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={SPLIT_OPTIONS}
+                  className="*:basis-[28%] @[21rem]:*:basis-auto"
+                />
               )}
             />
             <AnimatePresence mode="wait" initial={false}>
@@ -457,17 +440,20 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
                 {values.splitMode === "exact" && (
                   <div className="flex flex-col gap-3">
                     {members.map((m) => (
-                      <div key={m.id} className="flex items-center gap-3">
-                        <MemberAvatar member={m} size="sm" />
-                        <span className="w-24 truncate text-sm font-medium">{m.id === meId ? "Kamu" : m.displayName}</span>
-                        <Controller
-                          control={control}
-                          name={`exactAmounts.${m.id}`}
-                          render={({ field }) => (
-                            <AmountInput value={field.value ?? ""} onValueChange={field.onChange} className="flex-1" aria-label={`Bagian ${m.displayName}`} />
-                          )}
-                        />
-                      </div>
+                      <Controller
+                        key={m.id}
+                        control={control}
+                        name={`exactAmounts.${m.id}`}
+                        render={({ field }) => (
+                          <MemberAmountRow
+                            member={m}
+                            isSelf={m.id === meId}
+                            ariaLabel={`Bagian ${m.displayName}`}
+                            value={field.value ?? ""}
+                            onValueChange={field.onChange}
+                          />
+                        )}
+                      />
                     ))}
                     <RemainingHint target={draft.total} sum={exactSum} label="terbagi" />
                   </div>
@@ -487,13 +473,20 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
                             exit="exit"
                             className="flex flex-col gap-3 rounded-2xl bg-raised p-3"
                           >
-                            <div className="flex items-center gap-2">
-                              <Input
-                                aria-label={`Nama item ${index + 1}`}
-                                placeholder="Nama item"
-                                className="flex-1"
-                                {...register(`items.${index}.name`)}
-                              />
+                            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 md:grid-cols-[minmax(0,1fr)_9rem_auto]">
+                              <div
+                                className="receipt-item-name col-span-2 min-w-0 text-base md:col-span-1 md:text-sm"
+                                data-value={values.items?.[index]?.name ?? ""}
+                              >
+                                <Textarea
+                                  aria-label={`Nama item ${index + 1}`}
+                                  placeholder="Nama item"
+                                  rows={1}
+                                  maxLength={LIMITS.titleMax}
+                                  className="min-h-11 resize-none bg-card [overflow-wrap:anywhere]"
+                                  {...register(`items.${index}.name`)}
+                                />
+                              </div>
                               <Controller
                                 control={control}
                                 name={`items.${index}.price`}
@@ -501,14 +494,13 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
                                   <AmountInput
                                     value={priceField.value}
                                     onValueChange={priceField.onChange}
-                                    className="w-36"
                                     aria-label={`Harga item ${index + 1}`}
                                   />
                                 )}
                               />
                               <Button
                                 type="button"
-                                size="icon-sm"
+                                size="icon"
                                 variant="ghost"
                                 aria-label={`Hapus item ${index + 1}`}
                                 onClick={() => items.remove(index)}
@@ -642,8 +634,8 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
                 return (
                   <li key={s.memberId} className="flex items-center gap-3 py-2.5">
                     {m && <MemberAvatar member={m} size="sm" />}
-                    <span className="flex-1 truncate text-[0.9375rem]">{s.memberId === meId ? "Kamu" : m?.displayName}</span>
-                    <MoneyChange value={s.amount} signed={false} tone="neutral" showDelta={false} className="font-semibold" />
+                    <span className="min-w-0 flex-1 text-[0.9375rem] [overflow-wrap:anywhere]">{s.memberId === meId ? "Kamu" : m?.displayName}</span>
+                    <MoneyChange value={s.amount} signed={false} tone="neutral" showDelta={false} className="shrink-0 font-semibold" />
                   </li>
                 );
               })}
@@ -670,6 +662,85 @@ export function TransactionForm({ transaction }: { transaction?: Transaction }) 
         </div>
       </div>
     </form>
+  );
+}
+
+function MemberAmountRow({
+  member,
+  isSelf,
+  ariaLabel,
+  value,
+  onValueChange,
+}: {
+  member: Member;
+  isSelf: boolean;
+  ariaLabel: string;
+  value: string;
+  onValueChange: (value: string) => void;
+}) {
+  const id = useId();
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-2.5 rounded-xl bg-raised p-3 @[22rem]:grid-cols-[minmax(0,1fr)_minmax(8rem,40%)] @[22rem]:gap-3">
+      <Label htmlFor={id} className="min-w-0 gap-2.5">
+        <MemberAvatar member={member} size="sm" />
+        <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">{isSelf ? "Kamu" : member.displayName}</span>
+      </Label>
+      <AmountInput id={id} value={value} onValueChange={onValueChange} aria-label={ariaLabel} className="min-w-0" />
+    </div>
+  );
+}
+
+function ScanSummary({ result }: { result: ScanReceiptResult }) {
+  const { receipt, needsReview, issues, remainingToday } = result;
+  const StatusIcon = needsReview ? TriangleAlertIcon : CheckCircle2Icon;
+  const charges = [
+    { label: "Pajak", amount: receipt.tax },
+    { label: "Biaya layanan", amount: receipt.service },
+    { label: "Biaya lain", amount: receipt.otherCharges },
+    { label: "Diskon", amount: -receipt.discount },
+  ];
+
+  return (
+    <motion.article
+      aria-label="Hasil scan struk"
+      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0, transition: { duration: DURATION.base, ease: EASE_OUT } }}
+      exit={{ opacity: 0 }}
+      className="flex flex-col gap-3 rounded-xl border bg-card p-3.5 text-card-foreground sm:p-4"
+    >
+      <h2 className="flex items-center gap-2.5 text-sm font-bold">
+        <span className={cn(
+          "grid size-7 shrink-0 place-items-center rounded-full",
+          needsReview ? "bg-warning-soft text-warning-ink" : "bg-positive-soft text-positive-ink",
+        )}>
+          <StatusIcon className="size-4" aria-hidden />
+        </span>
+        {needsReview ? "Periksa lagi hasil scan" : "Struk terbaca"}
+      </h2>
+      <dl className="flex flex-col gap-1.5 text-sm">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          <dt className="text-muted-foreground">Subtotal</dt>
+          <dd className="ml-auto font-medium"><Money value={receipt.subtotal} /></dd>
+        </div>
+        {charges.filter(({ amount }) => amount !== 0).map(({ label, amount }) => (
+          <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="ml-auto font-medium"><Money value={amount} /></dd>
+          </div>
+        ))}
+        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-rule pt-2 font-bold">
+          <dt>Total struk</dt>
+          <dd className="ml-auto text-base text-primary"><Money value={receipt.total} /></dd>
+        </div>
+      </dl>
+      {issues.length > 0 && (
+        <ul className="list-disc rounded-lg bg-warning-soft py-2.5 pr-3.5 pl-7 text-xs leading-relaxed text-warning-ink">
+          {issues.map((issue) => <li key={issue}>{issue}</li>)}
+        </ul>
+      )}
+      <p className="text-xs text-muted-foreground">Sisa kuota scan hari ini · {remainingToday}</p>
+    </motion.article>
   );
 }
 

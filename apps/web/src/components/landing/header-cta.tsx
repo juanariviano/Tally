@@ -20,12 +20,13 @@ export function HeaderCta({ size = "default" }: { size?: "default" | "lg" }) {
 }
 
 /** Tombol garis di kanan atas: "Masuk", atau langsung ke grup bila sudah login. */
-export function SignInLink() {
+export function SignInLink({ onNavigate }: { onNavigate: () => void }) {
   const { user, ready } = useAuth();
   const signedIn = ready && user;
   return (
     <Link
       href={signedIn ? "/groups" : "/masuk"}
+      onNavigate={onNavigate}
       transitionTypes={["nav-forward"]}
       className="inline-flex min-h-11 items-center gap-2 rounded-full border border-foreground/30 px-5 text-sm font-semibold transition-colors hover:border-foreground hover:bg-card"
     >
