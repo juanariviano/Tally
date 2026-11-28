@@ -221,6 +221,33 @@
   }
 }
 
+@supports not (field-sizing: content) {
+  .receipt-item-name {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .receipt-item-name::after,
+  .receipt-item-name > textarea {
+    grid-area: 1 / 1;
+    padding: 0.5rem 0.625rem;
+    border-width: 1px;
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Ukur teks tanpa menambah kontrol yang bisa difokuskan. */
+  .receipt-item-name::after {
+    content: attr(data-value) " ";
+    visibility: hidden;
+  }
+
+  .receipt-item-name > textarea {
+    align-self: stretch;
+  }
+}
+
 /* Dock berada dalam alur halaman. Jaga juga posisi fokus saat dock menempel. */
 @media (width < 64rem) {
   html:has(.group-mobile-dock) {

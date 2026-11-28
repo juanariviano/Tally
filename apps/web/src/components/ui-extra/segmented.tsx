@@ -1,14 +1,9 @@
 "use client";
 
 import { cn } from "cn";
-import { motion } from "motion/react";
-import { useId } from "react";
-import { SPRING_SNAPPY } from "@/lib/motion";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-/**
- * Kontrol segmen (radio group). Latar opsi aktif "meluncur" ke opsi baru (layoutId),
- * jadi mata mengikuti satu objek. Bisa digeser horizontal bila tidak muat di ponsel.
- */
+/** Kontrol pilihan tunggal dengan label yang bisa turun baris saat ruang terbatas. */
 export function Segmented<T extends string>({
   value,
   onChange,
@@ -22,40 +17,27 @@ export function Segmented<T extends string>({
   ariaLabel: string;
   className?: string;
 }) {
-  const id = useId();
   return (
-    <div
+    <ToggleGroup
+      type="single"
       role="radiogroup"
       aria-label={ariaLabel}
-      className={cn("scrollbar-none -mx-1 flex overflow-x-auto px-1", className)}
+      value={value}
+      onValueChange={(next) => {
+        const option = options.find((item) => item.value === next);
+        if (option) onChange(option.value);
+      }}
+      className={cn("w-full min-w-0 flex-wrap items-stretch gap-1 rounded-xl bg-muted p-1", className)}
     >
-      <div className="flex min-w-full gap-0.5 rounded-xl bg-muted p-[3px]">
-        {options.map((option) => {
-          const active = option.value === value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => onChange(option.value)}
-              className={cn(
-                "relative h-10 min-w-0 flex-1 shrink-0 rounded-[9px] px-2 text-[0.8125rem] font-semibold whitespace-nowrap transition-colors sm:px-3.5 sm:text-sm",
-                active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {active && (
-                <motion.span
-                  layoutId={`segment-${id}`}
-                  transition={SPRING_SNAPPY}
-                  className="absolute inset-0 rounded-[9px] bg-card shadow-sm ring-1 ring-border"
-                />
-              )}
-              <span className="relative">{option.label}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
+      {options.map(({ value: optionValue, label }) => (
+        <ToggleGroupItem
+          key={optionValue}
+          value={optionValue}
+          className="h-auto min-h-11 min-w-11 max-w-full flex-auto rounded-lg border border-transparent px-2 py-1.5 text-center text-[0.8125rem] leading-tight font-semibold whitespace-normal text-muted-foreground transition-colors data-[state=on]:border-border data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-xs"
+        >
+          <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }

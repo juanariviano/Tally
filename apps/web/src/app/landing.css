@@ -12,8 +12,10 @@
 .landing-progress { display: none; }
 .landing-header { border-bottom: 1px solid var(--border); }
 .landing-nav { display: grid; grid-template-columns: 1fr auto 1fr; min-height: 4.5rem; align-items: center; gap: .8rem 1rem; padding-block-start: env(safe-area-inset-top); }
-.landing-nav > a:first-child { justify-self: start; }
-.landing-nav > a:last-child { justify-self: end; }
+.landing-nav > a { justify-self: start; }
+.landing-menu { display: contents; }
+.landing-menu-toggle, .landing-links svg { display: none; }
+.landing-sign-in { justify-self: end; }
 .landing-links { display: flex; gap: .5rem 1.4rem; align-items: center; }
 .landing-links a, .footer-top { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .875rem; font-weight: 700; }
 .landing-links a:is(:hover,:focus-visible), .footer-top:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: .3em; }
@@ -108,18 +110,79 @@
 @keyframes tally-orbit { to { transform: translate(10%, 13%) scale(1.2); } }
 @keyframes tally-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes tally-arrow { 50% { transform: translateY(.3rem); } }
+@keyframes landing-menu-enter { from { opacity: 0; translate: 0 -4px; } }
 
 @media (max-width: 56rem) {
   .story-track { grid-template-columns: 1fr; }
   .story-step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-content: center; }
   .story-panel { grid-column: 2; grid-row: 1 / span 3; }
 }
+@media (max-width: 48rem) {
+  .landing .landing-nav {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(4rem, auto) auto;
+    min-height: 0;
+    gap: 0 .75rem;
+    width: auto;
+    margin-inline: max(var(--edge), env(safe-area-inset-left, 0px)) max(var(--edge), env(safe-area-inset-right, 0px));
+  }
+
+  .landing-menu-toggle {
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border: 1px solid var(--border);
+    border-radius: .75rem;
+    background: var(--card);
+    color: var(--brand-ink);
+  }
+
+  .landing-menu-toggle[aria-expanded="true"] { background: var(--brand-soft); }
+  .landing-menu-icon { position: relative; inline-size: 1.125rem; block-size: 1.125rem; }
+  .landing-menu-icon span {
+    position: absolute;
+    inset: calc(50% - 1px) 0 auto;
+    block-size: 2px;
+    border-radius: 1px;
+    background: currentColor;
+  }
+  .landing-menu-icon span:first-child { transform: translateY(-5px); }
+  .landing-menu-icon span:last-child { transform: translateY(5px); }
+  .landing-menu-toggle[aria-expanded="true"] .landing-menu-icon span:first-child { transform: rotate(45deg); }
+  .landing-menu-toggle[aria-expanded="true"] .landing-menu-icon span:nth-child(2) { opacity: 0; }
+  .landing-menu-toggle[aria-expanded="true"] .landing-menu-icon span:last-child { transform: rotate(-45deg); }
+
+  .landing-menu { display: none; }
+  .landing-menu-toggle[aria-expanded="true"] + .landing-menu {
+    display: block;
+    grid-column: 1 / -1;
+    margin-block-end: .75rem;
+    padding: .25rem .625rem .625rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+  }
+
+  .landing-links { display: grid; gap: 0; }
+  .landing-links a {
+    justify-content: space-between;
+    min-height: 3rem;
+    gap: .75rem;
+    padding-inline: .55rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .landing-links svg { display: block; flex: none; color: var(--brand-ink); }
+  .landing-sign-in { display: flex; justify-content: flex-end; margin-block-start: .55rem; }
+  .landing-sign-in a { border-radius: .65rem; padding-inline: .75rem; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .landing-menu-toggle[aria-expanded="true"] + .landing-menu { animation: landing-menu-enter 200ms var(--ease-out-soft) both; }
+    .landing-menu-icon span { transition: transform 180ms var(--ease-out-soft), opacity 120ms var(--ease-out-soft); }
+  }
+}
+
 @media (max-width: 40rem) {
-  .landing-nav { grid-template-columns: 1fr auto; gap: .2rem .75rem; padding-block: .5rem 0; }
-  .landing-nav > a:first-child { grid-area: 1 / 1; }
-  .landing-nav > a:last-child { grid-area: 1 / 2; }
-  .landing-links { grid-area: 2 / 1 / auto / -1; justify-content: center; gap: clamp(.6rem, 4.25vw, 1.5rem); border-top: 1px solid var(--border); }
-  .landing-links a { font-size: .8rem; }
   .hero-board { grid-template-columns: minmax(0, 1fr); }
   .hero-summary { padding: .75rem 1rem 1.1rem; }
   .hero-visual { padding: .7rem; }

@@ -149,12 +149,12 @@ export default function TransactionDetailPage() {
               {data.split.items.map((item, i) => (
                 <li key={`${item.name}-${i}`} className="flex items-start gap-3 py-2.5">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{item.name}</span>
-                    <span className="block truncate text-[0.8125rem] text-muted-foreground">
+                    <span className="block font-medium [overflow-wrap:anywhere]">{item.name}</span>
+                    <span className="block text-[0.8125rem] text-muted-foreground [overflow-wrap:anywhere]">
                       {item.memberIds.map(name).join(", ")}
                     </span>
                   </span>
-                  <Money value={item.price} />
+                  <Money value={item.price} className="shrink-0" />
                 </li>
               ))}
             </ul>

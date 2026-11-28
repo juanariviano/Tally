@@ -1,116 +1,284 @@
+<div align="center">
+
+<img src="apps/web/src/app/icon.svg" alt="Logo Tally" width="88" height="88">
+
 # Tally
 
-Asisten pengeluaran bersama untuk grup (teman kos, teman sewa, teman trip). Anggota mencatat siapa
-membayar apa; Tally menghitung siapa berutang ke siapa — termasuk PB1, service, dan diskon yang dibagi
-proporsional — lalu membuat daftar transfer yang bisa ditandai lunas. Teman tanpa akun cukup membuka
-tautan undangan dan mengisi nama.
+**Catat pengeluaran grup dan lihat siapa perlu membayar siapa.**<br>
+Untuk teman kos, teman perjalanan, dan siapa pun yang berbagi tagihan.
 
-**Stack:** Next.js 16 (App Router + Route Handler) di **Vercel** · Tailwind 4 + shadcn/ui (Radix) · Motion ·
-React Hook Form + Zod · Firebase **paket Spark gratis** (Auth, Firestore, Cloud Messaging, App Check) +
-Firebase Admin SDK · Vitest + fast-check · Firebase Emulator Suite · Playwright · pnpm workspace.
+![Next.js 16](https://img.shields.io/badge/Next.js-16-171717?logo=nextdotjs&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-DD2C00?logo=firebase&logoColor=white)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS-4-087EA4?logo=tailwindcss&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm-workspace-225A47?logo=pnpm&logoColor=white)
 
-> Semuanya gratis tanpa kartu: tidak ada Cloud Functions, Cloud Storage, atau Secret Manager
-> ([ADR 0009](docs/adr/0009-backend-vercel-tanpa-blaze.md)). Langkah yang butuh akun (service account,
-> Vercel, VAPID, App Check) ada di **[docs/SETUP-MANUAL.md](docs/SETUP-MANUAL.md)**.
+[Cara kerja](#-cara-kerja) · [Mulai](#-menjalankan-tally) · [Data contoh](#-coba-dengan-data-contoh) · [API](#-api) · [Pengujian](#-pengujian) · [Struktur repo](#-struktur-repositori)
 
-## Arsitektur singkat
+</div>
 
-```
- Peramban (Next.js, "use client")                      Firestore (asia-southeast2, Jakarta)
- ┌──────────────────────────────────┐   listener      ┌──────────────────────────────────────┐
- │ hooks/use-group, use-transactions│◄────────────────│ rules: hanya anggota baca, klien tidak│
- │  (onSnapshot + cache offline)    │                 │ bisa menulis data grup                │
- │                                  │                 └──────────────────▲───────────────────┘
- │ lib/firebase/callable.ts ────────┼── POST /api/<nama>                 │ runTransaction
- │ lib/outbox.ts (antrean offline)  │   Bearer ID token ┌────────────────┴─────────────────────┐
- └──────────────────────────────────┘   (+App Check)    │ Vercel sin1: app/api/[fn]/route.ts   │
-                                                        │ packages/server: http.ts (verifikasi │
-                                                        │ token) → handlers/ → policies/ +     │
-                                                        │ services/ → @tally/core (logika uang)│
-                                                        └──────────────────────────────────────┘
-```
+## 🧭 Cara kerja
 
-- **Klien hanya membaca** Firestore (listener realtime). **Semua penulisan lewat `/api`**; satu-satunya
-  pengecualian: `users/{uid}.name` milik sendiri.
-- Setiap endpoint: token ID diverifikasi (`verifyIdToken`) → identitas dari token, bukan body → validasi
-  Zod (skema bersama) → `runTransaction` (baca grup + anggota → periksa `policies/` → hitung dengan
-  `@tally/core` → tulis).
-- Saldo tidak dihitung dari semua transaksi: dokumen `summary/balances` diperbarui di transaksi Firestore
-  yang sama dengan penulisan transaksi (invarian 8 membuktikan selalu sama dengan hitung ulang).
-- Foto struk hanya dibaca AI lalu dibuang. Foto bukti bayar (≤ 700 KB) disimpan di Firestore, hanya
-  untuk pembayar/penerima/admin, dan **dihapus saat grup ditutup** agar kuota tidak penuh.
-- Admin bisa menghapus grup yang sudah ditutup lewat **Pengaturan grup**. Grup hilang dari daftar
-  semua anggota dan riwayatnya dihapus permanen.
+Catat siapa yang membayar dan siapa yang ikut menanggung. Tally memperbarui saldo
+anggota dan menyusun daftar transfer saat admin memulai pelunasan. Teman yang
+menerima tautan undangan bisa bergabung sebagai tamu dengan mengisi nama.
 
-Detail lengkap, tabel titik kritis keamanan per endpoint, dan perkiraan biaya: **[docs/ARSITEKTUR.md](docs/ARSITEKTUR.md)**.
+| Kebutuhan | Yang bisa kamu lakukan |
+| --- | --- |
+| Bagi tagihan | Bagi rata, bayar sendiri, bebankan ke satu orang, isi nominal per orang, atau bagi per item struk. |
+| Catat dari struk | Pindai foto jika penyedia pemindaian sudah dikonfigurasi. Periksa hasilnya sebelum menyimpan transaksi. |
+| Catat saat offline | Simpan pengeluaran di antrean lokal. Tally mengirimkannya saat koneksi kembali. |
+| Lunasi transfer | Lihat siapa yang perlu dibayar. Pembayar bisa menandai sudah transfer, lalu penerima mengonfirmasi. |
 
-## Struktur repo
-
-```
-apps/web/            Next.js: halaman, komponen UI, hooks listener, outbox offline, app/api (Route Handler)
-packages/server/     Server: http.ts, handlers/, policies/, services/, ai/, test/ (emulator)
-packages/core/       Logika murni: money, split, balances, settle, ledger, schemas (100% dites)
-tests/rules/         Test firestore.rules (emulator)
-design-system/tally/ MASTER.md (ui-ux-pro-max + penyesuaian)
-docs/                Arsitektur, ADR, keputusan, panduan setup manual
-firestore.rules · firestore.indexes.json · firebase.json · apps/web/vercel.json
+```mermaid
+flowchart LR
+    Web["Peramban · Next.js"] -->|Baca sesuai aturan akses| DB[("Firestore")]
+    DB -.->|Pembaruan realtime| Web
+    Web -->|"POST /api/{fn}"| API["Next.js Route Handler · Vercel"]
+    API --> Server["@tally/server · validasi dan otorisasi"]
+    Server --> Core["@tally/core · pembagian dan saldo"]
+    Server -->|Tulis transaksi dan saldo| DB
 ```
 
-## Menjalankan di laptop (langsung ke Firebase)
+Tally memakai Firebase Auth dan Firestore. Server memperbarui transaksi dan saldo
+ringkas dalam satu transaksi Firestore. Peramban menerima perubahan lewat listener
+dan memakai cache lokal saat offline. Deployment proyek memakai Firebase Spark dan
+Vercel Hobby. [Arsitektur Tally](docs/ARSITEKTUR.md) · [Keputusan hosting](docs/adr/0009-backend-vercel-tanpa-blaze.md)
 
-Prasyarat: **Node 22**, **pnpm** (`corepack enable`), dan langkah §2–§4 di
-[docs/SETUP-MANUAL.md](docs/SETUP-MANUAL.md) (kunci service account di `apps/web/.env.local`). Java
-**tidak** dibutuhkan.
+<details>
+<summary><b>Aturan pembagian dan pelunasan</b></summary>
+
+- Tally menyimpan semua nominal sebagai bilangan bulat rupiah.
+- Metode sisa terbesar menjaga jumlah bagian sama dengan total. Urutan bergabung
+  menentukan siapa yang mendapat sisa jika bobotnya sama. Rp100.000 dibagi tiga
+  menjadi Rp33.334, Rp33.333, dan Rp33.333.
+- Pajak, biaya layanan, dan diskon struk mengikuti proporsi subtotal tiap anggota.
+- Pelunasan memasangkan anggota yang paling banyak berutang dengan anggota yang
+  paling banyak berhak menerima. Untuk `n` anggota, algoritme greedy menghasilkan
+  paling banyak `n − 1` transfer. Mencari jumlah transfer minimum secara global
+  merupakan masalah NP-hard.
+
+[Implementasi pembagian](packages/core/src/split.ts) · [Implementasi pelunasan](packages/core/src/settle.ts)
+
+</details>
+
+## 🚀 Menjalankan Tally
+
+Gunakan Node.js 22 dan pnpm sesuai versi di [`package.json`](package.json). Jalankan
+semua perintah dari akar repositori.
 
 ```bash
-pnpm install
-pnpm dev            # http://localhost:3000 → Firebase sungguhan (tally-id), API di /api
+git clone https://github.com/juanariviano/Tally.git
+cd Tally
+corepack enable pnpm
+pnpm install --frozen-lockfile
 ```
 
-Alur harian:
-- Ubah **web** atau **server** (`apps/web`, `packages/server`, `packages/core`) → langsung terlihat di `pnpm dev`;
-  produksi ter-deploy otomatis saat push ke GitHub (Vercel).
-- Ubah **rules/indeks** → `pnpm deploy:rules`.
-- Push ke GitHub → CI menjalankan semua test, termasuk test server & rules di emulator.
+### Dengan emulator Firebase
 
-Catatan: data yang kamu buat saat mencoba adalah data sungguhan di project itu.
+Mode ini memakai project lokal `demo-tally` dan memerlukan Java 21.
 
-### Opsional: emulator lokal (butuh Java 21)
+1. Jalankan Auth dan Firestore Emulator di terminal pertama.
+
+   ```bash
+   pnpm emulators
+   ```
+
+2. Setelah emulator siap, isi data contoh dari terminal lain.
+
+   ```bash
+   pnpm seed
+   ```
+
+3. Jalankan aplikasi, lalu buka [localhost:3000](http://localhost:3000).
+
+   ```bash
+   pnpm dev:emulator
+   ```
+
+### Dengan project Firebase sendiri
+
+Jika `apps/web/.env.local` belum ada, buat dari contoh konfigurasi.
 
 ```bash
-pnpm emulators        # terminal 1 — Auth + Firestore, UI di http://localhost:4000
-pnpm seed             # terminal 2 — data contoh; masuk dengan juan@contoh.id / tally123
-pnpm dev:emulator     # terminal 3 — Next.js (klien + API) ke emulator
+cp apps/web/.env.example apps/web/.env.local
 ```
 
-## Perintah
+Isi variabel Firebase dan kunci service account di file itu, lalu jalankan aplikasi.
+Panduan setup menjelaskan cara mendapatkan nilainya dan menyiapkan deploy ke Vercel.
+[Panduan setup manual](docs/SETUP-MANUAL.md)
 
-| Perintah | Isi | Butuh Java? |
-| --- | --- | --- |
-| `pnpm dev` | Next.js (klien + API) ke Firebase sungguhan | Tidak |
-| `pnpm deploy:rules` / `deploy:all` | Deploy rules & indeks (+ konfigurasi Auth) ke project aktif | Tidak |
-| `pnpm check:quick` | typecheck + lint + test (core + unit server) | Tidak |
-| `pnpm test` | Logika uang + property test (invarian 1–9) + unit server (token, App Check, gambar, AI) | Tidak |
-| `pnpm build` | Build produksi Next.js | Tidak |
-| `pnpm test:emulator` | Test integrasi server (otorisasi, konkurensi, bukti bayar) + security rules | Ya (CI menjalankannya) |
-| `pnpm check` | check:quick + test:emulator (sama dengan CI) | Ya |
-| `pnpm test:e2e` | Playwright terhadap emulator + data contoh | Ya |
+```bash
+pnpm dev
+```
 
-Status 2026-10-29: hijau semua — 90 test core, 34 unit server, 37 test integrasi server, 15 test rules,
-`next build`, dan 3 test e2e.
+> [!IMPORTANT]
+> `pnpm dev` membaca dan menulis ke project Firebase yang kamu isi. Pakai
+> `pnpm dev:emulator` untuk mencoba alur dengan data lokal.
 
-## Aturan uang (ringkas)
+<details>
+<summary><b>Konfigurasi fitur opsional</b></summary>
 
-Semua nominal integer rupiah. Pembagian memakai *largest remainder* dengan tie-break urutan bergabung,
-jadi jumlah bagian selalu tepat sama dengan total (Rp100.000 ÷ 3 = 33.334 + 33.333 + 33.333).
-Pajak/service/diskon dibagi proporsional ke subtotal masing-masing (Rp45.000 dari subtotal Rp250.000
-pada struk Rp288.750 → Rp51.975). Settle up memakai greedy — paling banyak n−1 transfer, **bukan**
-jaminan jumlah transfer minimum mutlak (masalah itu NP-hard).
+| Variabel | Kegunaan |
+| --- | --- |
+| `RECEIPT_AI_*` | Penyedia, model, dan kunci API untuk memindai struk. |
+| `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | Notifikasi push melalui Firebase Cloud Messaging (FCM). |
+| `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` | Firebase App Check di peramban. |
+| `CRON_SECRET` | Autentikasi job pengingat di Vercel. |
 
-## Keamanan (ringkas)
+[Lihat semua variabel di .env.example](apps/web/.env.example)
 
-Lapisan pertama: server (`packages/server`: verifikasi token, `policies/`). Lapisan kedua: security rules.
-Token undangan 256 bit, hanya hash-nya yang disimpan, kedaluwarsa & bisa dicabut. App Check, rate limit
-per pengguna/IP, gambar diperiksa magic bytes-nya. Rahasia (kunci service account, kunci AI, secret cron)
-hanya di env server Vercel, tidak pernah `NEXT_PUBLIC_*`, tidak pernah di repo (`.env*` dan
-`*firebase-adminsdk*.json` diabaikan git).
+</details>
+
+## 🧪 Coba dengan data contoh
+
+1. Masuk dengan email `juan@contoh.id` dan kata sandi `tally123` di emulator.
+2. Buka **Liburan Bali 2026**, pilih **Catat**, lalu ketik `Es kelapa 60rb` sebagai judul.
+   Tally membaca `60rb` sebagai Rp60.000 dan mengisi nominalnya.
+3. Simpan pengeluaran dan lihat perubahannya di **Ringkasan**.
+4. Buka **Pelunasan** untuk melihat transfer yang menunggu konfirmasi. Buka
+   **Anggota** untuk membuat tautan undangan.
+
+## 🔌 API
+
+Operasi aplikasi memakai `POST /api/{fn}` dengan body JSON. Endpoint yang
+memerlukan login memakai token ID Firebase di header `Authorization: Bearer`.
+Server mengembalikan `{ result }` saat berhasil. Jika gagal, respons berisi
+`{ error: { code, message } }` dan bisa menyertakan `details`. `previewInvite` bisa
+dipanggil sebelum login untuk menampilkan undangan.
+
+| Operasi | Contoh endpoint |
+| --- | --- |
+| Grup dan anggota | `createGroup`, `addMember`, `closeGroup`, `deleteGroup` |
+| Undangan | `createInvite`, `previewInvite`, `joinGroup` |
+| Transaksi dan struk | `addTransaction`, `updateTransaction`, `deleteTransaction`, `scanReceipt` |
+| Pelunasan | `settleUp`, `markSettlementPaid`, `confirmSettlement`, `rejectSettlement` |
+| Pengingat terjadwal | `GET /api/cron/reminders` dengan `CRON_SECRET` |
+
+[Daftar handler](packages/server/src/handlers/index.ts) · [Tipe input dan output](packages/core/src/api.ts)
+
+## ✅ Pengujian
+
+| Perintah | Yang dijalankan |
+| --- | --- |
+| `pnpm check:quick` | Typecheck, lint, dan tes unit. |
+| `pnpm test` | Tes logika uang, property test, dan tes unit server dengan Vitest dan fast-check. |
+| `pnpm test:emulator` | Tes integrasi server dan aturan akses Firestore di emulator. |
+| `pnpm check` | Pemeriksaan cepat dan pengujian emulator. |
+| `pnpm build` | Build produksi Next.js. |
+| `pnpm test:e2e` | Tes Playwright dengan emulator, data contoh, dan aplikasi yang sedang berjalan. |
+
+Tes emulator dan Playwright lokal memakai Java 21. Playwright memakai Google
+Chrome untuk proyek ponsel lokal. Pasang Firefox dan WebKit untuk menjalankan
+proyek lintas browser.
+
+```bash
+pnpm --filter @tally/web exec playwright install firefox webkit
+pnpm test:e2e
+```
+
+`pnpm deploy:rules` menerapkan aturan akses dan indeks Firestore. `pnpm deploy:all`
+juga menerapkan konfigurasi Firebase Auth. Kedua perintah memakai project Firebase
+aktif. [Konfigurasi CI](.github/workflows/ci.yml) · [Konfigurasi Playwright](apps/web/playwright.config.ts)
+
+## 🔒 Akses dan penyimpanan data
+
+- Aturan Firestore membatasi pembacaan data grup ke anggota. Penulisan data grup
+  lewat API, sementara perubahan nama akun sendiri diizinkan oleh aturan Firestore.
+- Server memeriksa token, skema permintaan, dan peran anggota sebelum menulis.
+  Token undangan punya masa berlaku dan bisa dicabut. Server menyimpan hash token.
+- Foto struk dikirim ke penyedia pemindaian saat diminta. Tally menyimpan rincian
+  transaksi yang kamu konfirmasi.
+- Pembayar, penerima, dan admin bisa melihat foto bukti bayar berukuran hingga
+  700 KB. Tally menghapus fotonya saat grup ditutup. Admin dapat menghapus grup
+  yang sudah ditutup beserta riwayatnya.
+- Simpan kunci service account, kunci pemindaian, dan `CRON_SECRET` di variabel
+  lingkungan server. [Aturan akses Firestore](firestore.rules) · [Detail keamanan](docs/ARSITEKTUR.md)
+
+## 🗂️ Struktur repositori
+
+```text
+Tally/
+├── .github/
+│   └── workflows/
+│       └── ci.yml              # Pemeriksaan dan build di GitHub Actions
+├── apps/
+│   └── web/                    # Aplikasi Next.js dan tes Playwright
+├── design-system/
+│   └── tally/
+│       └── MASTER.md           # Sistem desain Tally
+├── docs/
+│   ├── adr/                    # Catatan keputusan arsitektur
+│   ├── ARSITEKTUR.md
+│   ├── KEPUTUSAN.md
+│   └── SETUP-MANUAL.md
+├── packages/
+│   ├── core/                   # Logika uang dan kontrak API
+│   └── server/                 # API, autentikasi, dan layanan Firestore
+├── tests/
+│   └── rules/                  # Tes aturan akses Firestore
+├── .editorconfig
+├── .firebaserc                 # Alias project Firebase
+├── .gitignore
+├── .nvmrc                      # Versi Node.js
+├── CLAUDE.md                   # Konvensi kerja dan aturan arsitektur
+├── README.md
+├── firebase.json               # Konfigurasi Firebase dan emulator
+├── firestore.indexes.json
+├── firestore.rules
+├── package.json                # Perintah workspace
+├── pnpm-lock.yaml
+├── pnpm-workspace.yaml
+└── tsconfig.base.json
+```
+
+[Pohon rute, komponen, dan utilitas web](apps/web/README.md#-struktur-aplikasi)
+
+<details>
+<summary><b>Paket inti, server, dan tes Firestore</b></summary>
+
+```text
+packages/
+├── core/
+│   └── src/
+│       ├── testing/            # Generator data untuk property test
+│       ├── api.ts              # Kontrak endpoint
+│       ├── balances.ts         # Saldo bersih anggota
+│       ├── ledger.ts           # Perubahan saldo ringkas dan urutan transaksi
+│       ├── money.ts            # Aritmetika bilangan bulat rupiah
+│       ├── schemas.ts          # Skema validasi bersama
+│       ├── settle.ts           # Penyusunan transfer
+│       └── split.ts            # Pembagian beban
+└── server/
+    ├── scripts/
+    │   └── seed.ts             # Akun dan grup contoh untuk emulator
+    ├── src/
+    │   ├── ai/                 # Penyedia dan validasi pemindaian struk
+    │   ├── handlers/           # Pemetaan endpoint dan validasi permintaan
+    │   ├── lib/                # Firebase Admin SDK, gambar, token, dan logging
+    │   ├── policies/           # Pemeriksaan akses anggota dan admin
+    │   ├── services/           # Operasi bisnis dan transaksi Firestore
+    │   ├── http.ts             # Adapter HTTP dan verifikasi token
+    │   └── index.ts            # Titik masuk paket server
+    └── test/                   # Tes integrasi melalui emulator
+```
+
+```text
+tests/
+└── rules/
+    ├── env.ts
+    ├── firestore.rules.test.ts
+    └── vitest.config.ts
+```
+
+</details>
+
+## 📚 Dokumentasi
+
+| Dokumen | Isi |
+| --- | --- |
+| [Arsitektur](docs/ARSITEKTUR.md) | Alur penulisan, model data Firestore, dan pemeriksaan akses. |
+| [Panduan setup](docs/SETUP-MANUAL.md) | Firebase, Vercel, pemindaian struk, dan notifikasi. |
+| [Catatan keputusan](docs/KEPUTUSAN.md) | Ringkasan keputusan produk dan teknis. |
+| [Aplikasi web](apps/web/README.md) | Pohon rute dan komponen, dukungan browser, dan kebijakan keamanan konten. |
+| [Sistem desain](design-system/tally/MASTER.md) | Warna, tipografi, navigasi, dan komponen. |
