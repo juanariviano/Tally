@@ -143,7 +143,7 @@ export default function AccountPage() {
             </form>
           </Panel>
 
-          <Panel title="Notifikasi pengingat">
+          <Panel title="Notifikasi push">
             <div className="flex items-center justify-between gap-4">
               <p className="flex items-start gap-2 text-sm text-muted-foreground">
                 <BellIcon className="mt-0.5 size-4 shrink-0" />

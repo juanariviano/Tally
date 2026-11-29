@@ -1,13 +1,12 @@
 "use client";
 
 import { cn } from "cn";
-import { ChevronLeftIcon, MenuIcon, PlusIcon, UserPlusIcon } from "lucide-react";
+import { BellIcon, ChevronLeftIcon, MenuIcon, PlusIcon, UserPlusIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { EmptyState, OfflineNotice } from "@/components/feedback/states";
 import { SavingIndicator } from "@/components/feedback/saving-indicator";
-import { isParty } from "@/components/settle/transfer-row";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,15 +21,13 @@ import { useOnline } from "@/hooks/use-online";
 import { activeSlug, GROUP_ACTIVITY, GROUP_DETAILS, GROUP_MEMBERS, GROUP_TABS, type GroupSection } from "./group-nav";
 
 export function GroupShell({ children }: { children: ReactNode }) {
-  const { groupId, group, members, me, isAdmin, pending, denied, loading } = useGroup();
+  const { groupId, group, members, isAdmin, pending, denied, loading } = useGroup();
   const pathname = usePathname();
   const online = useOnline();
   const base = `/groups/${groupId}`;
   const current = activeSlug(pathname, groupId);
   const isFormPage = /\/transaksi\/(baru|[^/]+\/ubah)$/.test(pathname);
   const open = group?.status === "open";
-  // Transfer yang melibatkanku dan belum lunas.
-  const myPending = me ? pending.filter((s) => isParty(s, me.id)).length : 0;
 
   const section = GROUP_TABS.find((t) => t.slug === current && t.slug !== "");
   const pageLabel = /\/transaksi\/baru$/.test(pathname)
@@ -104,6 +101,12 @@ export function GroupShell({ children }: { children: ReactNode }) {
                       </Link>
                     </DropdownMenuItem>
                   ))}
+                  <DropdownMenuItem asChild className="min-h-12 gap-3 rounded-xl px-3 py-2 text-base">
+                    <Link href="/notifikasi">
+                      <BellIcon aria-hidden />
+                      <span>Notifikasi</span>
+                    </Link>
+                  </DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -165,7 +168,7 @@ export function GroupShell({ children }: { children: ReactNode }) {
               className="inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 border-transparent px-1 text-sm font-semibold text-muted-foreground hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:font-extrabold aria-[current=page]:text-primary"
             >
               <Icon className="size-4" aria-hidden /> {label}
-              {slug === "settle" && myPending > 0 && <Badge variant="warning">{myPending}<span className="sr-only"> transfer belum lunas</span></Badge>}
+              {slug === "settle" && pending.length > 0 && <Badge variant="warning">{pending.length}<span className="sr-only"> transfer belum lunas</span></Badge>}
             </Link>
           ))}
         </nav>
@@ -186,7 +189,7 @@ export function GroupShell({ children }: { children: ReactNode }) {
         {loading ? <GroupContentSkeleton /> : children}
       </main>
 
-      {!isFormPage && <MobileTabBar base={base} current={current} canAdd={open} settleBadge={myPending} />}
+      {!isFormPage && <MobileTabBar base={base} current={current} canAdd={open} settleBadge={pending.length} />}
     </div>
   );
 }

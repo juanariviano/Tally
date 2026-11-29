@@ -42,6 +42,13 @@ export const inviteTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/, "Tautan
 export const inviteIdSchema = z.string().regex(/^[a-f0-9]{64}$/, "ID undangan tidak valid.");
 
 export const displayNameSchema = textSchema(LIMITS.displayNameMax, "Nama");
+export const whatsAppPhoneSchema = z.string().trim().max(32, "Nomor WhatsApp maksimal 32 karakter.")
+  .regex(/^\+?[0-9][0-9 ()-]*$/, "Masukkan nomor WhatsApp yang valid.")
+  .transform((value) => value.replace(/[ ()-]/g, "").replace(/^\+/, "").replace(/^0/, "62"))
+  .pipe(z.string().regex(/^628[1-9][0-9]{6,10}$/, "Masukkan nomor WhatsApp Indonesia (08 atau +628)."));
+
+export const markNotificationReadInputSchema = z.strictObject({ notificationId: idSchema });
+
 export const groupNameSchema = textSchema(LIMITS.groupNameMax, "Nama grup");
 export const titleSchema = textSchema(LIMITS.titleMax, "Judul");
 export const noteSchema = z
@@ -209,9 +216,10 @@ export const updateMemberInputSchema = z
     displayName: displayNameSchema.optional(),
     role: z.enum(["admin", "member"]).optional(),
     paymentMethods: z.array(paymentMethodSchema).max(LIMITS.maxPaymentMethods).optional(),
+    whatsAppPhone: whatsAppPhoneSchema.nullable().optional(),
   })
   .refine(
-    (v) => v.displayName !== undefined || v.role !== undefined || v.paymentMethods !== undefined,
+    (v) => v.displayName !== undefined || v.role !== undefined || v.paymentMethods !== undefined || v.whatsAppPhone !== undefined,
     "Tidak ada yang diubah.",
   );
 
@@ -340,6 +348,7 @@ export type SettlementOnlyInput = z.input<typeof settlementOnlyInputSchema>;
 export type GroupOnlyInput = z.input<typeof groupOnlyInputSchema>;
 export type RegisterDeviceInput = z.input<typeof registerDeviceInputSchema>;
 export type UnregisterDeviceInput = z.input<typeof unregisterDeviceInputSchema>;
+export type MarkNotificationReadInput = z.input<typeof markNotificationReadInputSchema>;
 export type ScanReceiptInput = z.input<typeof scanReceiptInputSchema>;
 export type AiReceipt = z.output<typeof aiReceiptSchema>;
 export type ScannedReceipt = z.output<typeof scannedReceiptSchema>;

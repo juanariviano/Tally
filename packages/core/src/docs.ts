@@ -71,6 +71,8 @@ export interface MemberDoc<TS> {
   createdAt: TS;
   joinedAt: TS | null;
   paymentMethods: PaymentMethod[];
+  /** Diisi sendiri untuk WhatsApp manual dan dibagikan hanya ke anggota grup ini. */
+  whatsAppPhone?: string | null;
 }
 
 /** groups/{groupId}/invites/{tokenHash} — tidak pernah bisa dibaca klien. */
@@ -180,6 +182,7 @@ export interface SettlementDoc<TS> {
   nextReminderAt: TS | null;
   reminderCount: number;
   lastRemindedAt: TS | null;
+  lastReminderAttemptAt?: TS;
 }
 
 /**
@@ -200,9 +203,20 @@ export interface SettlementProofDoc<TS, TBytes> {
 export interface ReminderDoc<TS> {
   settlementId: string;
   toMember: string;
-  channel: "fcm" | "email" | "none";
+  channel: "fcm" | "email" | "tally" | "none";
   /** null = dikirim otomatis oleh fungsi terjadwal. */
   byUid: string | null;
   sentAt: TS;
   delivered: number;
+  inApp?: boolean;
+  push?: number;
+}
+
+/** users/{uid}/notifications/{id} — kotak masuk pribadi akun. */
+export interface NotificationDoc<TS> {
+  title: string;
+  body: string;
+  path: string;
+  createdAt: TS;
+  readAt: TS | null;
 }

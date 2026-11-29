@@ -67,6 +67,11 @@ service cloud.firestore {
       match /devices/{deviceId} {
         allow read, write: if false;
       }
+
+      match /notifications/{notificationId} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow write: if false;
+      }
     }
 
     // ── Grup dan semua subkoleksinya ─────────────────────────────────────────────────

@@ -4,19 +4,62 @@ import { expect, test, type Page } from "@playwright/test";
 const SEED_EMAIL = "juan@contoh.id";
 const SEED_PASSWORD = "tally123";
 
-async function masuk(page: Page) {
+async function masuk(page: Page, email = SEED_EMAIL) {
   await page.goto("/masuk");
-  await page.fill("#email", SEED_EMAIL);
+  await page.fill("#email", email);
   await page.fill("#password", SEED_PASSWORD);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await page.waitForURL("**/groups");
 }
+
+test("bagian Belum lunas mengikuti akun anggota dan admin", async ({ page }) => {
+  await masuk(page, "budi@contoh.id");
+  await bukaGrupBali(page);
+  const unpaidCard = page.getByRole("link", { name: /^Belum lunas/ });
+  await expect(unpaidCard).toContainText("1 transfer");
+  await unpaidCard.click();
+
+  const unpaid = page.locator("section").filter({ has: page.getByRole("heading", { name: /^Belum lunas/ }) });
+  await expect(unpaid.getByRole("listitem")).toHaveCount(1);
+  await expect(unpaid.getByText("Kamu ke Juan")).toBeVisible();
+
+  await page.goto("/akun");
+  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/" || url.pathname === "/masuk");
+  await masuk(page);
+  await bukaGrupBali(page);
+  await unpaidCard.click();
+  await expect(unpaid.getByText("Budi ke Kamu")).toBeVisible();
+  await expect(unpaid.getByText("Dewi ke Kamu")).toBeVisible();
+});
 
 async function bukaGrupBali(page: Page) {
   await page.getByRole("link", { name: /Liburan Bali 2026/ }).click();
   await page.waitForURL(/\/groups\/[^/]+$/);
   await expect(page.getByText(/Kamu (akan menerima|perlu membayar|sudah impas)/)).toBeVisible();
 }
+
+test("form profil grup bisa digulir sampai tombol Simpan di desktop yang pendek", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 650 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await masuk(page);
+  await bukaGrupBali(page);
+  await page.goto(`${page.url()}/anggota`);
+  await page.getByRole("button", { name: "Aksi untuk Juan" }).click();
+  await page.getByRole("menuitem", { name: "Ubah profil grup" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Ubah Juan" });
+  const title = dialog.getByRole("heading", { name: "Ubah Juan" });
+  const save = dialog.getByRole("button", { name: "Simpan", exact: true });
+  await expect(title).toBeInViewport({ ratio: 1 });
+  await expect(save).not.toBeInViewport();
+
+  await dialog.getByRole("textbox", { name: "Nama di grup" }).hover();
+  await page.mouse.wheel(0, 1000);
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await expect(title).toBeInViewport({ ratio: 1 });
+  await save.click({ trial: true });
+});
 
 test("lima pintasan grup muat di bilah bawah pada lebar 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDownIcon, LayersIcon } from "lucide-react";
+import { BellIcon, ChevronDownIcon, LayersIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
@@ -59,15 +59,22 @@ export function WorkspaceNav() {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        <Link
-          href="/akun"
-          transitionTypes={["nav-tab"]}
-          aria-current={pathname === "/akun" ? "page" : undefined}
-          className="ml-auto flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-white/10 aria-[current=page]:bg-white/12 aria-[current=page]:font-extrabold"
-        >
-          <MemberAvatar member={{ displayName: name, order: 0 }} size="sm" />
-          <span className="truncate">Akun</span>
-        </Link>
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          <Button asChild variant="on-toolbar" size="icon-lg">
+            <Link href="/notifikasi" aria-label="Notifikasi" aria-current={pathname === "/notifikasi" ? "page" : undefined}>
+              <BellIcon aria-hidden />
+            </Link>
+          </Button>
+          <Link
+            href="/akun"
+            transitionTypes={["nav-tab"]}
+            aria-current={pathname === "/akun" ? "page" : undefined}
+            className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-white/10 aria-[current=page]:bg-white/12 aria-[current=page]:font-extrabold"
+          >
+            <MemberAvatar member={{ displayName: name, order: 0 }} size="sm" />
+            <span className="truncate">Akun</span>
+          </Link>
+        </div>
       </div>
     </nav>
   );

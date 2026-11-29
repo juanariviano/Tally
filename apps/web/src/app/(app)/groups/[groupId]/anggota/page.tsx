@@ -171,7 +171,7 @@ export default function MembersPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="min-w-56">
                           <DropdownMenuItem onSelect={() => setEditing(m)}>
-                            <PencilIcon /> {isMe ? "Ubah nama & rekening" : m.uid === null ? "Ubah nama & rekening" : "Ubah nama"}
+                            <PencilIcon /> {isMe ? "Ubah profil grup" : m.uid === null ? "Ubah nama & rekening" : "Ubah nama"}
                           </DropdownMenuItem>
                           {isAdmin && !isMe && (
                             <>
@@ -244,6 +244,7 @@ export default function MembersPage() {
           groupId={groupId}
           member={editing}
           canEditPayment={editing.id === me?.id || (isAdmin && editing.uid === null)}
+          canEditWhatsApp={editing.id === me?.id}
           open
           onOpenChange={(value) => !value && setEditing(null)}
         />

@@ -46,7 +46,3 @@ export function TransferRow({
     </div>
   );
 }
-
-export function isParty(settlement: { fromMember: string; toMember: string }, meId: string | null) {
-  return meId !== null && (settlement.fromMember === meId || settlement.toMember === meId);
-}

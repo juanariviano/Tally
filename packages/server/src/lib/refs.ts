@@ -17,6 +17,7 @@ export const settlementProofRef = (groupId: string, settlementId: string) =>
 
 export const userRef = (uid: string) => db().collection("users").doc(uid);
 export const devicesCol = (uid: string) => userRef(uid).collection("devices");
+export const notificationsCol = (uid: string) => userRef(uid).collection("notifications");
 
 /** Koleksi khusus server (rules menolak semua akses klien). */
 export const rateLimitRef = (key: string) => db().collection("rateLimits").doc(key);

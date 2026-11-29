@@ -124,6 +124,20 @@ Project settings → **Cloud Messaging** → *Web Push certificates* → **Gener
 `NEXT_PUBLIC_FIREBASE_VAPID_KEY` (`.env.local` dan Vercel). Di iPhone, notifikasi web hanya jalan setelah
 Tally ditambahkan ke Layar Utama (Safari → Bagikan → Tambah ke Layar Utama), lalu diaktifkan di halaman Akun.
 
+### Kotak masuk Tally dan pengingat WhatsApp manual
+
+1. Rilis aturan Firestore bersama aplikasi agar anggota bisa membuka **Notifikasi**.
+2. Di **Penyelesaian**, penerima transfer atau admin bisa menekan **Ingatkan** pada transfer belum dibayar.
+   Pembayar menerima notifikasi di Tally dan push jika perangkatnya terdaftar.
+3. Tombol **WhatsApp manual** membuka teks pengingat yang siap dikirim. Jika pembayar sudah membagikan
+   nomor WhatsApp lewat **Anggota → Ubah profil grup**, chat langsung terbuka. Jika kolom nomor kosong,
+   pilih kontak di WhatsApp. Tekan **Kirim** di WhatsApp untuk menyelesaikannya.
+
+Pemilik akun dapat melihat 20 notifikasi terbaru dari `users/{uid}/notifications`. Tally mencatat transfer baru,
+perubahan status pembayaran, dan pengingat di kotak masuk.
+Tiap pengingat membaca dokumen grup, transfer, dua anggota, dan perangkat push yang terdaftar. Pengingat
+mencatat jadwal dan menulis kotak masuk dalam satu transaksi. Jika push gagal, notifikasi tetap muncul di Tally.
+
 ## 8. App Check (pelindung abuse, gratis s.d. 10 rb penilaian/bulan)
 
 1. Google Cloud Console → Security → **reCAPTCHA** → *Create key* (Website; domain Vercel + `localhost`).
@@ -159,7 +173,7 @@ git add firebase.json .firebaserc firestore.rules firestore.indexes.json tests/r
 git add packages/server && git commit -m "feat(server): API di Vercel — verifikasi token, policies, services dalam transaksi, AI struk, hapus bukti saat tutup grup"
 git add design-system && git commit -m "docs(design): design system Tally (ui-ux-pro-max + penyesuaian)"
 git add apps/web && git commit -m "feat(web): aplikasi Next.js — auth, grup, transaksi, settle up, landing, route /api"
-git add docs README.md .github CLAUDE.md && git commit -m "docs: arsitektur, ADR 0001-0010, panduan setup, CI"
+git add docs README.md .github && git commit -m "docs: arsitektur, ADR 0001-0010, panduan setup, CI"
 ```
 
 Pastikan `git status` tidak memuat `.env.local`, `*firebase-adminsdk*.json`, atau `.env` (sudah diabaikan).

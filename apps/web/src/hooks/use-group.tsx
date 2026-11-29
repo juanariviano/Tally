@@ -12,6 +12,7 @@ import { collection, doc, limit, orderBy, query, where, type Timestamp } from "f
 import { useParams } from "next/navigation";
 import { createContext, use, useMemo, type ReactNode } from "react";
 import {
+  isTransferParty,
   netPositions,
   type Balances,
   type GroupDoc,
@@ -37,6 +38,7 @@ interface GroupContextValue {
   me: Member | null;
   isAdmin: boolean;
   summary: Summary | null | undefined;
+  /** Semua transfer belum lunas bagi admin, transfer sendiri bagi anggota lain. */
   pending: Settlement[];
   /** Posisi bersih: saldo putaran berjalan + transfer yang belum lunas. */
   positions: Balances;
@@ -59,16 +61,19 @@ export function GroupProvider({ children }: { children: ReactNode }) {
     key && `${key}:members`,
   );
   const summary = useDocument<SummaryDoc<Timestamp>>(doc(db, "groups", groupId, "summary", "balances"), key && `${key}:summary`);
+  const pendingLimit = Math.max(100, group.data?.pendingCount ?? 0);
   const pending = useCollection<SettlementDoc<Timestamp>>(
     // "Belum lunas" = belum dibayar ATAU menunggu konfirmasi penerima (aturan produk 2).
-    query(collection(db, "groups", groupId, "settlements"), where("status", "in", ["pending", "claimed"]), limit(100)),
-    key && `${key}:pending`,
+    query(collection(db, "groups", groupId, "settlements"), where("status", "in", ["pending", "claimed"]), limit(pendingLimit)),
+    key && `${key}:pending:${pendingLimit}`,
   );
 
   const value = useMemo<GroupContextValue>(() => {
     const memberList = members.data ?? [];
-    const pendingList = (pending.data ?? []).toSorted((a, b) => b.amount - a.amount);
+    const groupPending = pending.data ?? [];
     const me = memberList.find((m) => m.uid === user?.uid) ?? null;
+    const isAdmin = me?.role === "admin";
+    const visiblePending = isAdmin ? groupPending : groupPending.filter((transfer) => isTransferParty(transfer, me?.id ?? null));
     return {
       groupId,
       group: group.data,
@@ -76,10 +81,10 @@ export function GroupProvider({ children }: { children: ReactNode }) {
       membersById: new Map(memberList.map((m) => [m.id, m])),
       memberOrder: memberList.map((m) => m.id),
       me,
-      isAdmin: me?.role === "admin",
+      isAdmin,
       summary: summary.data,
-      pending: pendingList,
-      positions: netPositions(summary.data?.balances ?? {}, pendingList),
+      pending: visiblePending.toSorted((a, b) => b.amount - a.amount),
+      positions: netPositions(summary.data?.balances ?? {}, groupPending),
       // Tunggu SEMUA listener mengirim data pertama, supaya angka posisi tidak "lompat"
       // dari 0 ke nilai sebenarnya (yang akan terlihat seperti perubahan saldo palsu).
       loading: group.loading || members.loading || summary.loading || pending.loading,

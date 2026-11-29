@@ -12,6 +12,7 @@ import type {
   DeleteTransactionInput,
   GroupOnlyInput,
   JoinGroupInput,
+  MarkNotificationReadInput,
   MarkSettlementPaidInput,
   PreviewInviteInput,
   RegisterDeviceInput,
@@ -27,6 +28,11 @@ import type {
   UpdateMemberInput,
   UpdateTransactionInput,
 } from "./schemas";
+
+export interface ReminderResult {
+  inApp: boolean;
+  push: number;
+}
 
 export interface InviteSummary {
   inviteId: string;
@@ -80,7 +86,8 @@ export interface CallableMap {
   rejectSettlement: { input: RejectSettlementInput; output: { ok: true } };
   reopenSettlement: { input: ReopenSettlementInput; output: { ok: true } };
   attachSettlementProof: { input: AttachProofInput; output: { ok: true } };
-  sendSettlementReminder: { input: SettlementOnlyInput; output: { delivered: number; channel: "fcm" | "email" | "none" } };
+  sendSettlementReminder: { input: SettlementOnlyInput; output: ReminderResult };
+  markNotificationRead: { input: MarkNotificationReadInput; output: { ok: true } };
   registerDevice: { input: RegisterDeviceInput; output: { ok: true } };
   unregisterDevice: { input: UnregisterDeviceInput; output: { ok: true } };
   scanReceipt: { input: ScanReceiptInput; output: ScanReceiptResult };

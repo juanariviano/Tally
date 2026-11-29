@@ -13,6 +13,10 @@ export interface TransferLike {
   amount: number;
 }
 
+export function isTransferParty(transfer: Pick<TransferLike, "fromMember" | "toMember">, memberId: string | null): boolean {
+  return memberId !== null && (transfer.fromMember === memberId || transfer.toMember === memberId);
+}
+
 export function transactionDelta(tx: { payers: readonly Allocation[]; splits: readonly Allocation[] }): Balances {
   const delta: Balances = {};
   for (const p of tx.payers) delta[p.memberId] = (delta[p.memberId] ?? 0) + p.amount;

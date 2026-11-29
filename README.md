@@ -221,7 +221,6 @@ Tally/
 ├── .firebaserc                 # Alias project Firebase
 ├── .gitignore
 ├── .nvmrc                      # Versi Node.js
-├── CLAUDE.md                   # Konvensi kerja dan aturan arsitektur
 ├── README.md
 ├── firebase.json               # Konfigurasi Firebase dan emulator
 ├── firestore.indexes.json
