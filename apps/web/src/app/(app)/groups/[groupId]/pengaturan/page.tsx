@@ -150,7 +150,8 @@ export default function GroupSettingsPage() {
         <Panel title="Pengingat otomatis">
           <div className="flex flex-col gap-3">
             <p className="text-sm text-muted-foreground">
-              Anggota yang belum melunasi transfer diingatkan lewat notifikasi, sekitar pukul 09.00 WIB.
+              Pengingat muncul di Tally sekitar pukul 09.00 WIB untuk transfer yang belum dibayar.
+              Anggota bisa mengaktifkan push di halaman Akun.
             </p>
             <Select value={String(group.reminderIntervalDays)} onValueChange={saveInterval} disabled={!editable || busy === "interval"}>
               <SelectTrigger className="w-full sm:w-64" aria-label="Frekuensi pengingat">

@@ -6,9 +6,10 @@ import { describe, expect, it } from "vitest";
 import { Timestamp } from "firebase-admin/firestore";
 import { closeGroupHandler, createGroupHandler } from "../src/handlers/groups";
 import { createInviteHandler, joinGroupHandler, revokeInviteHandler } from "../src/handlers/invites";
+import { updateMemberHandler } from "../src/handlers/members";
 import { addTransactionHandler, deleteTransactionHandler, updateTransactionHandler } from "../src/handlers/transactions";
 import { markSettlementPaidHandler, settleUpHandler } from "../src/handlers/settlements";
-import { invitesCol, transactionsCol } from "../src/lib/refs";
+import { invitesCol, membersCol, transactionsCol } from "../src/lib/refs";
 import { expectCode, joinAs, readSettlements, readSummaryDoc, req, rid, setupGroup, type TestGroup } from "./helpers";
 
 function equalTx(group: TestGroup, payer: string, names: string[], total = 90_000) {
@@ -123,6 +124,21 @@ describe("otorisasi Cloud Functions", () => {
       createGroupHandler(req("tamu", { clientRequestId: rid(), name: "Grup", displayName: "Tamu" }, { anonymous: true })),
       "permission-denied",
     );
+  });
+
+  it("nomor WhatsApp grup hanya bisa ditambahkan atau dihapus oleh pemiliknya", async () => {
+    const group = await setupGroup("alice", ["Citra"]);
+    const budi = await joinAs(group, "budi", "Budi");
+    const input = { groupId: group.groupId, memberId: budi.memberId, whatsAppPhone: "0812 3456-7890" };
+    const memberRef = membersCol(group.groupId).doc(budi.memberId);
+
+    await expectCode(updateMemberHandler(req("alice", input)), "permission-denied");
+    await expectCode(updateMemberHandler(req("alice", { ...input, memberId: group.ids["Citra"] })), "permission-denied");
+    await expectCode(updateMemberHandler(req("budi", { ...input, whatsAppPhone: "0812?text=lain" })), "invalid-argument");
+    await updateMemberHandler(req("budi", input));
+    expect((await memberRef.get()).get("whatsAppPhone")).toBe("6281234567890");
+    await updateMemberHandler(req("budi", { ...input, whatsAppPhone: null }));
+    expect((await memberRef.get()).get("whatsAppPhone")).toBeNull();
   });
 
   it("hanya pembayar atau penerima yang bisa menandai transfer lunas", async () => {

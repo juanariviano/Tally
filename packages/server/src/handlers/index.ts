@@ -13,6 +13,7 @@ import { registerDeviceHandler, unregisterDeviceHandler } from "./devices";
 import { closeGroupHandler, createGroupHandler, deleteGroupHandler, updateGroupHandler } from "./groups";
 import { createInviteHandler, joinGroupHandler, listInvitesHandler, previewInviteHandler, revokeInviteHandler } from "./invites";
 import { addMemberHandler, updateMemberHandler } from "./members";
+import { markNotificationReadHandler } from "./notifications";
 import { scanReceiptHandler } from "./receipts";
 import {
   attachSettlementProofHandler,
@@ -47,6 +48,7 @@ export const HANDLERS = {
   reopenSettlement: reopenSettlementHandler,
   attachSettlementProof: attachSettlementProofHandler,
   sendSettlementReminder: sendSettlementReminderHandler,
+  markNotificationRead: markNotificationReadHandler,
   registerDevice: registerDeviceHandler,
   unregisterDevice: unregisterDeviceHandler,
   scanReceipt: scanReceiptHandler,

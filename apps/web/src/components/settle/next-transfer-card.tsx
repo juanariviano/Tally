@@ -3,7 +3,7 @@
 import { ArrowLeftRightIcon, CheckIcon, ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { formatRupiah, settleBalances } from "@tally/core";
+import { formatRupiah, isTransferParty, settleBalances } from "@tally/core";
 import { MemberAvatar } from "@/components/members/member-avatar";
 import { Money } from "@/components/money/money";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import type { Balances } from "@tally/core";
 import type { Member, Settlement } from "@/hooks/use-group";
 import { PaymentMethodsList } from "./payment-methods";
-import { isParty } from "./transfer-row";
 
 /**
  * Satu langkah berikutnya untukku di grup ini, urut dari yang butuh tindakanku:
@@ -44,7 +43,7 @@ export function NextTransferCard({
 
   if (!me) return null;
   // `pending` sudah terurut dari nominal terbesar (GroupProvider).
-  const mine = pending.filter((s) => isParty(s, me.id));
+  const mine = pending.filter((s) => isTransferParty(s, me.id));
   const toConfirm = mine.filter((s) => s.toMember === me.id && s.status === "claimed");
   const toPay = mine.filter((s) => s.fromMember === me.id && s.status === "pending");
   const awaiting = mine.filter((s) => s.fromMember === me.id && s.status === "claimed");
@@ -120,7 +119,7 @@ export function NextTransferCard({
   let preview: { fromMember: string; toMember: string; amount: number } | undefined;
   if (myPosition !== 0 && balances) {
     try {
-      preview = settleBalances(balances, members.map((m) => m.id)).find((t) => isParty(t, me.id));
+      preview = settleBalances(balances, members.map((m) => m.id)).find((t) => isTransferParty(t, me.id));
     } catch {
       preview = undefined;
     }

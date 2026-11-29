@@ -4,14 +4,14 @@ import { BellRingIcon, CheckIcon, ImageIcon, MessageCircleIcon, RotateCcwIcon, X
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { formatRupiah, isZeroBalances, settleBalances, type Transfer } from "@tally/core";
+import { formatRupiah, isTransferParty, isZeroBalances, settleBalances, type Transfer } from "@tally/core";
 import { EmptyState } from "@/components/feedback/states";
 import { PageHeader, Panel } from "@/components/layout/page-header";
 import { PageTransition } from "@/components/layout/page-transition";
 import { ResponsiveSheet } from "@/components/layout/responsive-sheet";
 import { MarkPaidSheet } from "@/components/settle/mark-paid-sheet";
 import { ProofViewer } from "@/components/settle/proof-viewer";
-import { isParty, TransferRow } from "@/components/settle/transfer-row";
+import { TransferRow } from "@/components/settle/transfer-row";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,12 +34,24 @@ import { newId } from "@/lib/ids";
 import { listItem } from "@/lib/motion";
 
 function whatsappLink(groupName: string, from: Member | undefined, to: Member | undefined, amount: number) {
+  const paragraphs = [
+    from ? `Hai ${from.displayName}!` : "Hai!",
+    groupName ? `Ini pengingat transfer untuk grup “${groupName}”.` : "Ini pengingat transfer dari Tally.",
+    [
+      `*Nominal* — ${formatRupiah(amount)}`,
+      `*Penerima* — ${to?.displayName ?? "anggota grup"}`,
+    ].join("\n"),
+  ];
   const method = to?.paymentMethods[0];
-  const account = method ? ` (${method.provider} ${method.accountNumber}${method.accountName ? ` a.n. ${method.accountName}` : ""})` : "";
-  const text = `Hai ${from?.displayName ?? ""}, pengingat dari grup "${groupName}": transfer ${formatRupiah(amount)} ke ${
-    to?.displayName ?? ""
-  }${account}. Kalau sudah, tekan "Lunasi" di Tally ya.`;
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  if (method) {
+    const heading = method.kind === "bank" ? "*Rekening tujuan*" : "*E-wallet tujuan*";
+    const account = [heading, `${method.provider} ${method.accountNumber}`];
+    if (method.accountName) account.push(`Atas nama ${method.accountName}`);
+    paragraphs.push(account.join("\n"));
+  }
+  paragraphs.push("Kalau sudah transfer, buka Tally dan tekan *Lunasi*. Terima kasih!");
+  const text = paragraphs.join("\n\n");
+  return `https://wa.me/${from?.whatsAppPhone ?? ""}?text=${encodeURIComponent(text)}`;
 }
 
 export default function SettlePage() {
@@ -90,9 +102,11 @@ export default function SettlePage() {
     try {
       const result = await call("sendSettlementReminder", { groupId, settlementId: s.id });
       const who = membersById.get(s.fromMember)?.displayName ?? "Anggota";
-      if (result.channel === "fcm") toast.success(`Notifikasi terkirim ke ${who}.`);
-      else if (result.channel === "email") toast.success(`Email pengingat dikirim ke ${who}.`);
-      else toast.info(`${who} belum mengaktifkan notifikasi. Kirim lewat WhatsApp saja.`);
+      if (!result.inApp) {
+        toast.info(`${who} belum terhubung ke akun Tally. Kamu bisa pakai WhatsApp manual.`);
+      } else {
+        toast.success(`Notifikasi Tally tercatat untuk ${who}.`);
+      }
     } catch (error) {
       toast.error(toCallError(error).message);
     } finally {
@@ -153,11 +167,11 @@ export default function SettlePage() {
         <Panel title={`Belum lunas${pending.length ? ` · ${pending.length}` : ""}`}>
           {pending.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              {preview.transfers.length > 0
-                ? isAdmin
+              {!isAdmin
+                ? "Tidak ada transfer belum lunas yang perlu kamu bayar atau terima."
+                : preview.transfers.length > 0
                   ? "Belum ada tagihan resmi. Saldo di “Putaran berjalan” di bawah baru menjadi tagihan setelah kamu menekan Settle up sekarang."
-                  : "Belum ada tagihan resmi. Saldo di “Putaran berjalan” di bawah menjadi tagihan setelah admin melakukan settle up."
-                : "Tidak ada transfer yang menunggu."}
+                  : "Tidak ada transfer yang menunggu."}
             </p>
           ) : (
             <ul className="-my-3 divide-y divide-rule">
@@ -195,7 +209,7 @@ export default function SettlePage() {
                         }
                         actions={
                           <>
-                            {s.hasProof && (isParty(s, meId) || isAdmin) && (
+                            {s.hasProof && (isTransferParty(s, meId) || isAdmin) && (
                               <Button size="sm" variant="ghost" onClick={() => setProof(s.id)}>
                                 <ImageIcon /> Bukti
                               </Button>
@@ -204,7 +218,7 @@ export default function SettlePage() {
                               <>
                                 <Button size="sm" variant="ghost" asChild>
                                   <a href={whatsappLink(group?.name ?? "", from, to, s.amount)} target="_blank" rel="noreferrer">
-                                    <MessageCircleIcon /> WhatsApp
+                                    <MessageCircleIcon data-icon="inline-start" /> WhatsApp manual
                                   </a>
                                 </Button>
                                 <Button size="sm" variant="ghost" onClick={() => remind(s)} disabled={busy === `remind-${s.id}`}>
@@ -298,7 +312,7 @@ export default function SettlePage() {
                       }${s.note ? ` · ${s.note}` : ""}`}
                       actions={
                         <>
-                          {s.hasProof && (isParty(s, meId) || isAdmin) && (
+                          {s.hasProof && (isTransferParty(s, meId) || isAdmin) && (
                             <Button size="sm" variant="ghost" onClick={() => setProof(s.id)}>
                               <ImageIcon /> Bukti
                             </Button>

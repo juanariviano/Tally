@@ -2,12 +2,13 @@
 
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { LIMITS, PAYMENT_PROVIDERS, paymentMethodSchema, type PaymentMethod } from "@tally/core";
+import { LIMITS, PAYMENT_PROVIDERS, paymentMethodSchema, whatsAppPhoneSchema, type PaymentMethod } from "@tally/core";
 import { ResponsiveSheet } from "@/components/layout/responsive-sheet";
 import { Segmented } from "@/components/ui-extra/segmented";
 import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
@@ -19,21 +20,26 @@ interface MethodRow extends PaymentMethod {
   key: string;
 }
 
-/** Ubah nama di grup dan rekening/e-wallet untuk menerima transfer. */
+/** Ubah profil grup, rekening penerima, dan nomor WhatsApp opsional. */
 export function EditMemberSheet({
   groupId,
   member,
   canEditPayment,
+  canEditWhatsApp,
   open,
   onOpenChange,
 }: {
   groupId: string;
   member: Member;
   canEditPayment: boolean;
+  canEditWhatsApp: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const [name, setName] = useState(member.displayName);
+  const [phone, setPhone] = useState(member.whatsAppPhone ? `+${member.whatsAppPhone}` : "");
+  const [phoneError, setPhoneError] = useState("");
+  const phoneInput = useRef<HTMLInputElement>(null);
   const [methods, setMethods] = useState<MethodRow[]>(
     member.paymentMethods.map((m, i) => ({ ...m, key: `${i}-${m.provider}` })),
   );
@@ -44,6 +50,13 @@ export function EditMemberSheet({
   }
 
   async function save() {
+    const parsedPhone = whatsAppPhoneSchema.nullable().safeParse(phone.trim() || null);
+    if (canEditWhatsApp && !parsedPhone.success) {
+      setPhoneError(parsedPhone.error.issues[0]?.message ?? "Periksa nomor WhatsApp.");
+      phoneInput.current?.focus();
+      return;
+    }
+
     const cleaned: PaymentMethod[] = [];
     for (const row of methods) {
       if (!row.provider.trim() && !row.accountNumber.trim()) continue;
@@ -63,6 +76,9 @@ export function EditMemberSheet({
         memberId: member.id,
         ...(name.trim() !== member.displayName ? { displayName: name.trim() } : {}),
         ...(canEditPayment ? { paymentMethods: cleaned } : {}),
+        ...(canEditWhatsApp && parsedPhone.success && parsedPhone.data !== (member.whatsAppPhone ?? null)
+          ? { whatsAppPhone: parsedPhone.data }
+          : {}),
       });
       toast.success("Tersimpan");
       onOpenChange(false);
@@ -80,6 +96,33 @@ export function EditMemberSheet({
           <Label htmlFor="member-name">Nama di grup</Label>
           <Input id="member-name" value={name} maxLength={LIMITS.displayNameMax} onChange={(e) => setName(e.target.value)} />
         </div>
+
+        {canEditWhatsApp && (
+          <FieldGroup>
+            <Field data-invalid={Boolean(phoneError)} data-disabled={busy}>
+              <FieldLabel htmlFor="member-whatsapp">Nomor WhatsApp (opsional)</FieldLabel>
+              <Input
+                ref={phoneInput}
+                id="member-whatsapp"
+                type="tel"
+                autoComplete="tel"
+                maxLength={32}
+                value={phone}
+                disabled={busy}
+                aria-invalid={Boolean(phoneError)}
+                aria-describedby={phoneError ? "member-whatsapp-hint member-whatsapp-error" : "member-whatsapp-hint"}
+                onChange={(event) => {
+                  setPhone(event.target.value);
+                  setPhoneError("");
+                }}
+              />
+              <FieldDescription id="member-whatsapp-hint">
+                Bagikan nomor Indonesia (08 atau +628) ke anggota grup ini untuk pengingat manual. Kosongkan untuk menghapus.
+              </FieldDescription>
+              <FieldError id="member-whatsapp-error">{phoneError}</FieldError>
+            </Field>
+          </FieldGroup>
+        )}
 
         {canEditPayment && (
           <div className="flex flex-col gap-3">

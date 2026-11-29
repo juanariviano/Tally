@@ -6,10 +6,12 @@
  * kebenaran data, jadi kegagalan kirim tidak boleh membatalkan perubahan status. Kanal lain (bot
  * Telegram) cukup ditambahkan di sini.
  */
+import type { NotificationDoc } from "@tally/core";
+import type { Timestamp, Transaction } from "firebase-admin/firestore";
 import { env } from "../config";
 import { messaging } from "../lib/admin";
 import { logger } from "../lib/logger";
-import { devicesCol } from "../lib/refs";
+import { devicesCol, notificationsCol } from "../lib/refs";
 
 export interface Notice {
   title: string;
@@ -17,6 +19,19 @@ export interface Notice {
   /** Path di aplikasi, mis. `/groups/abc/settle`. */
   path: string;
   data?: Record<string, string>;
+}
+
+/** Kotak masuk ikut commit bersama perubahan yang memicu notifikasi. */
+export function recordNotification(t: Transaction, uid: string | null, notice: Notice, now: Timestamp) {
+  if (!uid) return;
+  const doc: NotificationDoc<Timestamp> = {
+    title: notice.title,
+    body: notice.body,
+    path: notice.path,
+    createdAt: now,
+    readAt: null,
+  };
+  t.create(notificationsCol(uid).doc(), doc);
 }
 
 const INVALID_TOKEN_ERRORS = new Set([

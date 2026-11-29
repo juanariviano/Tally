@@ -58,8 +58,19 @@ beforeEach(async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), "users/alice"), { name: "Alice", createdAt: new Date() });
     await setDoc(doc(ctx.firestore(), "users/alice/devices/d1"), { token: "fcm-token" });
+    await setDoc(doc(ctx.firestore(), "users/alice/notifications/n1"), { title: "Pengingat" });
     await setDoc(doc(ctx.firestore(), "rateLimits/k1"), { count: 1 });
   });
+});
+
+it("hanya pemilik yang bisa membaca kotak masuk", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  const path = "users/alice/notifications/n1";
+  await assertSucceeds(getDocs(collection(alice, "users/alice/notifications")));
+  await assertFails(getDoc(doc(bob, path)));
+  await assertFails(getDocs(collection(bob, "users/alice/notifications")));
+  await assertFails(updateDoc(doc(alice, path), { readAt: serverTimestamp() }));
 });
 
 afterAll(async () => {

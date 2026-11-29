@@ -81,6 +81,11 @@ export async function updateMember(actor: Actor, input: z.output<typeof updateMe
       patch.paymentMethods = input.paymentMethods;
     }
 
+    if (input.whatsAppPhone !== undefined) {
+      if (!isSelf) throw new ApiError("permission-denied", "Kamu hanya bisa mengubah nomor WhatsApp milikmu sendiri.");
+      patch.whatsAppPhone = input.whatsAppPhone;
+    }
+
     if (input.role !== undefined && input.role !== target.role) {
       assertAdmin(me);
       if (input.role === "admin") {

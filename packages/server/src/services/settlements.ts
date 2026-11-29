@@ -2,7 +2,7 @@
  * Settle up & transfer.
  *
  * settleUp menulis O(jumlah anggota) dokumen, berapa pun banyaknya transaksi:
- *   1 putaran + ≤ n−1 settlement + grup + summary  (≤ 52 tulis untuk 50 anggota).
+ *   1 putaran + ≤ n−1 settlement + ≤ n−1 notifikasi + grup + summary.
  * Transaksi tidak diubah satu per satu; yang terkunci ditentukan oleh `seq ≤ settledThroughSeq`.
  *
  * pendingCount di dokumen grup diubah di transaksi yang sama dengan status settlement,
@@ -51,7 +51,7 @@ import {
   type Member,
 } from "../policies";
 import { readGroupContext, readSummary, summaryDoc, type GroupContext } from "./context";
-import { notifyQuietly, type Notice } from "./notify";
+import { notifyQuietly, recordNotification, type Notice } from "./notify";
 
 export async function settleUp(actor: Actor, input: z.output<typeof settleUpInputSchema>) {
   const { groupId } = input;
@@ -81,7 +81,7 @@ export async function settleUp(actor: Actor, input: z.output<typeof settleUpInpu
     const counters = applySettlementsCreated(ctx.group, result.transfers.length);
 
     const now = Timestamp.now();
-    const uidOf = new Map(ctx.members.map((m) => [m.id, m.uid]));
+    const memberById = new Map(ctx.members.map((member) => [member.id, member]));
     const interval = ctx.group.reminderIntervalDays;
     const round: RoundDoc<Timestamp> = {
       number: ctx.group.roundCount + 1,
@@ -96,13 +96,14 @@ export async function settleUp(actor: Actor, input: z.output<typeof settleUpInpu
     };
     t.create(roundRef, round);
     for (const transfer of result.transfers) {
+      const recipient = memberById.get(transfer.toMember);
       const settlement: SettlementDoc<Timestamp> = {
         roundId: roundRef.id,
         roundNumber: round.number,
         fromMember: transfer.fromMember,
         toMember: transfer.toMember,
-        fromUid: uidOf.get(transfer.fromMember) ?? null,
-        toUid: uidOf.get(transfer.toMember) ?? null,
+        fromUid: memberById.get(transfer.fromMember)?.uid ?? null,
+        toUid: recipient?.uid ?? null,
         amount: transfer.amount,
         status: "pending",
         createdAt: now,
@@ -127,6 +128,11 @@ export async function settleUp(actor: Actor, input: z.output<typeof settleUpInpu
         lastRemindedAt: null,
       };
       t.create(settlementsCol(groupId).doc(), settlement);
+      recordNotification(t, settlement.fromUid, {
+        title: `Transfer baru di ${ctx.group.name}`,
+        body: `Kamu perlu transfer ${formatRupiah(transfer.amount)} ke ${recipient?.displayName ?? "penerima"}.`,
+        path: `/groups/${groupId}/settle`,
+      }, now);
     }
     t.update(groupRef(groupId), {
       pendingCount: counters.pendingCount,
@@ -214,6 +220,7 @@ export async function markSettlementPaid(actor: Actor, input: z.output<typeof ma
     const notice = isDebtor
       ? noticeFor(ctx, settlement, input.settlementId, "recipient", `${me.displayName} bilang sudah transfer ${amount} ke kamu. Cek lalu konfirmasi di Tally.`)
       : noticeFor(ctx, settlement, input.settlementId, "debtor", `${me.displayName} menandai transfer ${amount} darimu sudah diterima. Lunas!`);
+    recordNotification(t, notice.uid, notice.notice, now);
     return { result: { ok: true as const, status: next as "claimed" | "paid", alreadyPaid: false }, notice };
   });
 
@@ -243,6 +250,7 @@ export async function confirmSettlement(actor: Actor, input: z.output<typeof set
     t.update(groupRef(input.groupId), { pendingCount: counters.pendingCount, updatedAt: now });
     const who = role === "admin" ? `${me.displayName} (admin)` : me.displayName;
     const notice = noticeFor(ctx, settlement, input.settlementId, "debtor", `${who} mengonfirmasi transfer ${formatRupiah(settlement.amount)} darimu. Lunas!`);
+    recordNotification(t, notice.uid, notice.notice, now);
     return { result: { ok: true as const, alreadyPaid: false }, notice };
   });
 
@@ -272,13 +280,15 @@ export async function rejectSettlement(actor: Actor, input: z.output<typeof reje
       rejectedAt: now,
       nextReminderAt: interval > 0 ? addDays(now, interval) : null,
     });
-    return noticeFor(
+    const notice = noticeFor(
       ctx,
       settlement,
       input.settlementId,
       "debtor",
       `${me.displayName} belum menerima transfer ${formatRupiah(settlement.amount)} darimu: "${input.note}". Cek lalu lunasi lagi.`,
     );
+    recordNotification(t, notice.uid, notice.notice, now);
+    return notice;
   });
 
   await notifyQuietly(notice.uid, notice.notice);
@@ -286,7 +296,7 @@ export async function rejectSettlement(actor: Actor, input: z.output<typeof reje
 }
 
 export async function reopenSettlement(actor: Actor, input: z.output<typeof reopenSettlementInputSchema>) {
-  return db().runTransaction(async (t) => {
+  const notice = await db().runTransaction(async (t) => {
     const { ref, ctx, settlement } = await readSettlementTx(t, input.groupId, input.settlementId);
     const me = assertMember(ctx.members, actor.uid);
     // Hanya penerima (atau admin wakil) yang tahu pasti uangnya sudah masuk atau belum.
@@ -312,8 +322,12 @@ export async function reopenSettlement(actor: Actor, input: z.output<typeof reop
       nextReminderAt: interval > 0 ? addDays(now, interval) : null,
     });
     t.update(groupRef(input.groupId), { pendingCount: counters.pendingCount, updatedAt: now });
-    return { ok: true as const };
+    const notice = noticeFor(ctx, settlement, input.settlementId, "debtor", `${me.displayName} membuka kembali transfer ${formatRupiah(settlement.amount)}: "${input.note}".`);
+    recordNotification(t, notice.uid, notice.notice, now);
+    return notice;
   });
+  await notifyQuietly(notice.uid, notice.notice);
+  return { ok: true as const };
 }
 
 export async function attachSettlementProof(actor: Actor, input: z.output<typeof attachProofInputSchema>) {
