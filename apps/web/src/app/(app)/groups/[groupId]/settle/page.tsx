@@ -146,7 +146,7 @@ export default function SettlePage() {
     <PageTransition>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title="Settle up"
+          title="Pelunasan"
           subtitle="Siapa transfer ke siapa. Bisa dilakukan kapan saja, tidak harus di akhir."
         />
 

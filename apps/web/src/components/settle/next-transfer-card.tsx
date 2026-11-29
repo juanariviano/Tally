@@ -142,7 +142,7 @@ export function NextTransferCard({
       )}
       <Button asChild variant="secondary">
         <Link href={settleHref} transitionTypes={["nav-tab"]}>
-          <ArrowLeftRightIcon /> Buka Settle up
+          <ArrowLeftRightIcon data-icon="inline-start" aria-hidden /> Buka pelunasan
         </Link>
       </Button>
     </Card>

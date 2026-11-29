@@ -42,7 +42,7 @@ export default function GroupsPage() {
               actions={
                 !isGuest && (
                   <Button onClick={() => setCreating(true)}>
-                    <PlusIcon /> Buat grup
+                    <PlusIcon data-icon="inline-start" aria-hidden /> Buat grup
                   </Button>
                 )
               }

@@ -1,18 +1,22 @@
 "use client";
 
 import { cn } from "cn";
+import { ArrowDownLeftIcon, ArrowUpRightIcon, CheckIcon } from "lucide-react";
 import { motion } from "motion/react";
 import type { Balances } from "@tally/core";
 import { MemberAvatar } from "@/components/members/member-avatar";
 import { MoneyChange } from "@/components/money/money";
+import { Badge } from "@/components/ui/badge";
 import type { Member } from "@/hooks/use-group";
 import { SPRING_LAYOUT } from "@/lib/motion";
 
-/**
- * Elemen khas Tally: posisi setiap anggota sebagai batang dari garis nol di tengah.
- * Ke kanan (hijau) = akan menerima uang, ke kiri (merah) = perlu membayar.
- * Panjang batang = |posisi| ÷ posisi terbesar. Animasi hanya scaleX (compositor).
- */
+const BALANCE_STATUS = {
+  positive: { label: "Akan menerima", icon: ArrowDownLeftIcon },
+  negative: { label: "Perlu membayar", icon: ArrowUpRightIcon },
+  neutral: { label: "Impas", icon: CheckIcon },
+} as const;
+
+/** Label saldo per anggota, dengan batang divergen untuk membandingkan saldo aktif. */
 export function BalanceBars({
   members,
   positions,
@@ -26,49 +30,48 @@ export function BalanceBars({
   const rows = members.toSorted((a, b) => (positions[b.id] ?? 0) - (positions[a.id] ?? 0) || a.order - b.order);
 
   return (
-    <ul className="flex flex-col" aria-label="Posisi tiap anggota">
+    <ul className="divide-y divide-rule" aria-label="Saldo tiap anggota">
       {rows.map((m) => {
         const value = positions[m.id] ?? 0;
         const ratio = Math.abs(value) / max;
+        const status = value > 0 ? "positive" : value < 0 ? "negative" : "neutral";
+        const { label, icon: Icon } = BALANCE_STATUS[status];
+
         return (
-          // Nama dan nominal di atas batang supaya grafik tetap lebar di kolom ringkasan.
           <motion.li
             layout="position"
             transition={SPRING_LAYOUT}
             key={m.id}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-rule py-2.5 last:border-0"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3"
           >
-            <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex min-w-0 flex-[1_1_7rem] items-center gap-2.5">
               <MemberAvatar member={m} size="sm" />
-              <span className="truncate text-[0.9375rem] font-semibold">{m.displayName}</span>
-              {m.id === meId && (
-                <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-brand-soft px-1.5 text-[0.6875rem] font-extrabold text-brand-ink">
-                  kamu
-                </span>
-              )}
-            </div>
-            <div className="text-right text-[0.9375rem] font-bold">
-              <MoneyChange value={value} showDelta={false} />
-            </div>
-            <div className="col-span-2 grid h-2 grid-cols-2" aria-hidden>
-              <div className="flex justify-end overflow-hidden rounded-l-full bg-muted">
-                <motion.div
-                  className="h-full w-full origin-right rounded-l-full bg-negative"
-                  initial={false}
-                  animate={{ scaleX: value < 0 ? ratio : 0 }}
-                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                />
-              </div>
-              <div className="relative overflow-hidden rounded-r-full bg-muted">
-                <span className="absolute inset-y-[-2px] left-0 w-0.5 bg-foreground" />
-                <motion.div
-                  className={cn("h-full w-full origin-left rounded-r-full bg-positive")}
-                  initial={false}
-                  animate={{ scaleX: value > 0 ? ratio : 0 }}
-                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                />
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="text-sm font-semibold wrap-anywhere">{m.displayName}</span>
+                {m.id === meId && <Badge variant="neutral" className="h-5 bg-brand-soft px-1.5 text-brand-ink">Kamu</Badge>}
               </div>
             </div>
+            <div className="ml-auto flex max-w-full flex-col items-end gap-0.5 text-right">
+              <Badge variant={status} className="h-5 px-1.5">
+                <Icon aria-hidden />
+                {label}
+              </Badge>
+              <MoneyChange value={value} showDelta={false} className="text-base leading-tight font-bold" />
+            </div>
+            {value !== 0 && (
+              <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
+                <motion.div
+                  className={cn(
+                    "absolute inset-y-0 w-1/2 rounded-full",
+                    value < 0 ? "left-0 origin-right bg-negative" : "left-1/2 origin-left bg-positive",
+                  )}
+                  initial={false}
+                  animate={{ scaleX: ratio }}
+                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                />
+                <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-muted-foreground/60" />
+              </div>
+            )}
           </motion.li>
         );
       })}

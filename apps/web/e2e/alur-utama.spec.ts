@@ -18,6 +18,25 @@ async function bukaGrupBali(page: Page) {
   await expect(page.getByText(/Kamu (akan menerima|perlu membayar|sudah impas)/)).toBeVisible();
 }
 
+test("lima pintasan grup muat di bilah bawah pada lebar 320 px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await masuk(page);
+  await bukaGrupBali(page);
+
+  const dock = page.getByRole("navigation", { name: "Bagian grup" });
+  const links = dock.getByRole("link");
+  await expect(links).toHaveCount(5);
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const boxes = await Promise.all((await links.all()).map((link) => link.boundingBox()));
+  expect(boxes.every((box) => box && box.width >= 44 && box.height >= 44 && box.y === boxes[0]?.y)).toBe(true);
+
+  const anggota = dock.getByRole("link", { name: "Anggota", exact: true });
+  await anggota.tap();
+  await expect(page).toHaveURL(/\/anggota$/);
+  await expect(anggota).toHaveAttribute("aria-current", "page");
+});
+
 test("Enter saat komposisi IME tidak menambahkan nama teman", async ({ page }) => {
   await masuk(page);
   await page.getByRole("button", { name: "Buat grup" }).first().click();
@@ -73,7 +92,8 @@ test("mencatat pengeluaran dengan satu kalimat lalu muncul di ringkasan", async 
 test("tamu bergabung lewat tautan undangan hanya dengan mengisi nama", async ({ page, browser }) => {
   await masuk(page);
   await bukaGrupBali(page);
-  await page.getByRole("link", { name: "Anggota" }).first().click();
+  await page.getByRole("button", { name: "Menu grup" }).tap();
+  await page.getByRole("menuitem", { name: "Anggota & undangan" }).tap();
   await page.waitForURL(/\/anggota$/);
   await page.getByRole("button", { name: "Undang" }).click();
   const tautan = (await page.locator("p", { hasText: "/join/" }).first().textContent())?.trim();
