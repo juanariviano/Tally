@@ -257,8 +257,8 @@
 
   .group-mobile-dock {
     padding-block: 0.375rem var(--group-dock-bottom);
-    padding-left: max(1rem, env(safe-area-inset-left, 0px));
-    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+    padding-left: max(var(--group-dock-edge, 1rem), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--group-dock-edge, 1rem), env(safe-area-inset-right, 0px));
   }
 
   /* Biarkan konten di belakang dock langsung mengikuti perubahan rute. */

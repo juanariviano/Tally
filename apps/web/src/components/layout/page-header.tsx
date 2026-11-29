@@ -26,7 +26,7 @@ export function PageHeader({
         <Link
           href={back.href}
           transitionTypes={["nav-back"]}
-          className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1 rounded-full px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="-ml-2 inline-flex min-h-12 w-fit items-center gap-1 rounded-full px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:min-h-11"
         >
           <ChevronLeftIcon className="size-4" />
           {back.label}
@@ -34,10 +34,16 @@ export function PageHeader({
       )}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="font-heading text-[clamp(2.5rem,2rem+1.6vw,3.75rem)] leading-none font-bold tracking-[-0.065em] text-balance">{title}</h1>
-          {subtitle && <p className="text-[0.9375rem] text-muted-foreground">{subtitle}</p>}
+          <h1 className="font-heading text-[2.75rem] leading-none font-bold tracking-[-0.065em] text-balance wrap-anywhere lg:text-[clamp(2.5rem,2rem+1.6vw,3.75rem)]">
+            {title}
+          </h1>
+          {subtitle && <p className="text-base text-muted-foreground wrap-anywhere lg:text-[0.9375rem]">{subtitle}</p>}
         </div>
-        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+        {actions && (
+          <div className="flex shrink-0 items-center gap-2 max-lg:max-w-full max-lg:flex-wrap max-lg:[&_[data-slot=button]]:h-auto max-lg:[&_[data-slot=button]]:min-h-12">
+            {actions}
+          </div>
+        )}
       </div>
     </header>
   );

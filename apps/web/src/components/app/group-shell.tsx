@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { ChevronLeftIcon, EllipsisIcon, PlusIcon, SettingsIcon, UserPlusIcon, UsersRoundIcon } from "lucide-react";
+import { ChevronLeftIcon, MenuIcon, PlusIcon, UserPlusIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -13,12 +13,13 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useGroup } from "@/hooks/use-group";
 import { useOnline } from "@/hooks/use-online";
-import { activeSlug, GROUP_SETTINGS, GROUP_TABS, type GroupSection } from "./group-nav";
+import { activeSlug, GROUP_ACTIVITY, GROUP_DETAILS, GROUP_MEMBERS, GROUP_TABS, type GroupSection } from "./group-nav";
 
 export function GroupShell({ children }: { children: ReactNode }) {
   const { groupId, group, members, me, isAdmin, pending, denied, loading } = useGroup();
@@ -28,10 +29,10 @@ export function GroupShell({ children }: { children: ReactNode }) {
   const current = activeSlug(pathname, groupId);
   const isFormPage = /\/transaksi\/(baru|[^/]+\/ubah)$/.test(pathname);
   const open = group?.status === "open";
-  // Badge Settle up di ponsel: transfer yang melibatkanku dan belum lunas.
+  // Transfer yang melibatkanku dan belum lunas.
   const myPending = me ? pending.filter((s) => isParty(s, me.id)).length : 0;
 
-  const section = [...GROUP_TABS, GROUP_SETTINGS].find((t) => t.slug === current && t.slug !== "");
+  const section = GROUP_TABS.find((t) => t.slug === current && t.slug !== "");
   const pageLabel = /\/transaksi\/baru$/.test(pathname)
     ? "Catat pengeluaran"
     : /\/ubah$/.test(pathname)
@@ -57,47 +58,57 @@ export function GroupShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header style={{ viewTransitionName: "group-header" }} className="pt-safe sticky top-0 z-30 border-b bg-card lg:static">
-        {/* Ponsel & tablet: kembali, nama grup, status simpan, menu. */}
-        <div className="flex h-15 items-center gap-1 px-1.5 lg:hidden">
-          <Button asChild variant="ghost" size="icon">
-            <Link href="/groups" transitionTypes={["nav-back"]} aria-label="Kembali ke grup saya">
-              <ChevronLeftIcon className="size-5" />
-            </Link>
-          </Button>
-          <div className="flex min-w-0 flex-1 flex-col">
-            {group ? (
-              <>
-                <p className="flex min-w-0 items-center gap-2 text-base font-bold tracking-tight">
-                  <span className="truncate">{group.name}</span>
-                  {group.status === "closed" && <Badge variant="neutral">Ditutup</Badge>}
-                </p>
-                <p className="text-xs text-muted-foreground">{members.length} anggota</p>
-              </>
-            ) : (
-              <span className="block h-5 w-40 animate-pulse rounded-md bg-muted" />
-            )}
+      <header style={{ viewTransitionName: "group-header" }} className="pt-safe border-b bg-card">
+        <div className="flex flex-col gap-2.5 py-3 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] lg:hidden">
+          <div className="flex min-h-13 items-center gap-3">
+            <Button asChild variant="outline" size="icon-lg" className="size-13 rounded-xl text-xl">
+              <Link href="/groups" transitionTypes={["nav-back"]} aria-label="Kembali ke grup saya">
+                <ChevronLeftIcon aria-hidden />
+              </Link>
+            </Button>
+            <div className="min-w-0 flex-1">
+              {group ? (
+                <>
+                  <p className="text-[1.375rem] leading-tight font-bold tracking-tight wrap-anywhere">{group.name}</p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-base leading-tight text-muted-foreground">
+                    <span>{members.length} anggota</span>
+                    {group.status === "closed" && <Badge variant="neutral" className="h-5">Ditutup</Badge>}
+                  </div>
+                </>
+              ) : (
+                <span className="block h-5 w-40 max-w-full animate-pulse rounded-md bg-muted" />
+              )}
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon-lg" className="size-13 rounded-xl text-xl" aria-label="Menu grup">
+                  <MenuIcon aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                sideOffset={8}
+                collisionPadding={12}
+                className="w-64 max-w-(--radix-dropdown-menu-content-available-width) rounded-2xl p-2"
+              >
+                <DropdownMenuGroup className="grid gap-1">
+                  {GROUP_DETAILS.map(({ slug, label, icon: Icon }) => (
+                    <DropdownMenuItem
+                      key={slug}
+                      asChild
+                      className="min-h-12 gap-3 rounded-xl px-3 py-2 text-base leading-snug aria-[current=page]:bg-brand-soft aria-[current=page]:font-semibold"
+                    >
+                      <Link href={`${base}/${slug}`} transitionTypes={["nav-tab"]} aria-current={current === slug ? "page" : undefined}>
+                        <Icon aria-hidden />
+                        <span className="min-w-0 wrap-break-word">{slug === "anggota" ? "Anggota & undangan" : label}</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-          <SavingIndicator groupId={groupId} />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Menu grup">
-                <EllipsisIcon className="size-5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-52">
-              <DropdownMenuItem asChild>
-                <Link href={`${base}/anggota`} transitionTypes={["nav-tab"]}>
-                  <UsersRoundIcon /> Anggota & undangan
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href={`${base}/pengaturan`} transitionTypes={["nav-forward"]}>
-                  <SettingsIcon /> Pengaturan grup
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <SavingIndicator groupId={groupId} className="empty:hidden [&_button]:min-h-12" />
         </div>
 
         {/* Desktop: jejak + aksi utama. Menu bagian grup tampil di bawahnya. */}
@@ -145,7 +156,7 @@ export function GroupShell({ children }: { children: ReactNode }) {
           )}
         </div>
         <nav aria-label="Bagian grup" className="mx-auto hidden w-full max-w-6xl items-center gap-6 px-7 lg:flex">
-          {[...GROUP_TABS, GROUP_SETTINGS].map(({ slug, label, icon: Icon }) => (
+          {GROUP_TABS.map(({ slug, label, icon: Icon }) => (
             <Link
               key={slug}
               href={slug ? `${base}/${slug}` : base}
@@ -180,7 +191,7 @@ export function GroupShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Bar bawah ponsel: 4 tujuan + tombol "Catat" di tengah (aksi paling sering, satu ketukan). */
+/** Empat tujuan grup dan pintasan untuk mencatat pengeluaran. */
 function MobileTabBar({
   base,
   current,
@@ -192,8 +203,7 @@ function MobileTabBar({
   canAdd: boolean;
   settleBadge: number;
 }) {
-  const left = GROUP_TABS.slice(0, 2);
-  const right = GROUP_TABS.slice(2);
+  const [overview, transactions, settle] = GROUP_ACTIVITY;
   const item = (tab: GroupSection) => {
     const active = current === tab.slug;
     const Icon = tab.icon;
@@ -204,11 +214,11 @@ function MobileTabBar({
         href={tab.slug ? `${base}/${tab.slug}` : base}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex min-h-12 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-center text-[0.6875rem] leading-tight font-semibold text-muted-foreground active:bg-accent",
-          active && "font-bold text-brand-ink",
+          "flex min-h-13 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 text-center text-xs leading-tight font-semibold text-muted-foreground active:bg-accent sm:text-sm",
+          active && "bg-brand-soft font-bold text-brand-ink",
         )}
       >
-        <span className={cn("relative flex h-6 w-9 items-center justify-center rounded-lg", active && "bg-brand-soft")}>
+        <span className="relative flex h-5 w-9 items-center justify-center">
           <Icon className="size-[1.125rem]" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
           {badge !== null && (
             <span className="money absolute -top-1 right-0.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-negative px-1 text-[0.6875rem] font-extrabold text-card">
@@ -217,7 +227,7 @@ function MobileTabBar({
             </span>
           )}
         </span>
-        <span>{tab.label}</span>
+        <span className="wrap-anywhere">{tab.label}</span>
       </Link>
     );
   };
@@ -225,24 +235,24 @@ function MobileTabBar({
   return (
     <div
       style={{ viewTransitionName: "app-tabbar" }}
-      className="group-mobile-dock sticky bottom-0 z-40 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-2 before:h-2 before:bg-linear-to-b before:from-transparent before:to-background lg:hidden"
+      className="group-mobile-dock sticky bottom-0 z-40 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-2 before:h-2 before:bg-linear-to-b before:from-transparent before:to-background max-[22.5rem]:[--group-dock-edge:0.5rem] lg:hidden"
     >
       <nav
         aria-label="Bagian grup"
-        className="mx-auto flex max-w-md items-center rounded-2xl border bg-card px-1 py-1.5 shadow-sm shadow-black/10 dark:shadow-black/25"
+        className="mx-auto flex max-w-md flex-wrap gap-x-0.5 gap-y-1 rounded-2xl border bg-card p-1 shadow-sm shadow-black/10 min-[22.5rem]:gap-x-1 dark:shadow-black/25"
       >
-        {left.map(item)}
+        {item(overview)}
+        {item(transactions)}
         {canAdd && (
-          <Link
-            href={`${base}/transaksi/baru`}
-            aria-label="Catat pengeluaran"
-            className="mx-1 flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-primary px-2.5 text-sm font-bold text-primary-foreground active:bg-primary/90 sm:gap-1.5 sm:px-4"
-          >
-            <PlusIcon className="size-4" strokeWidth={2.5} aria-hidden />
-            Catat
-          </Link>
+          <Button asChild className="h-auto min-h-13 min-w-11 flex-auto flex-col gap-0.5 rounded-xl px-1 py-1.5 text-xs leading-tight font-bold sm:text-sm">
+            <Link href={`${base}/transaksi/baru`} aria-label="Catat pengeluaran">
+              <PlusIcon aria-hidden data-icon="inline-start" strokeWidth={2.5} />
+              Catat
+            </Link>
+          </Button>
         )}
-        {right.map(item)}
+        {item(settle)}
+        {item(GROUP_MEMBERS)}
       </nav>
     </div>
   );

@@ -48,7 +48,7 @@ export default function LandingPage() {
       <div className="landing-progress" aria-hidden />
       <LandingHeader>
         <Link href="/" aria-label="Tally — beranda">
-          <ViewTransition name="public-tally-logo" default="none" share="public-brand"><Logo /></ViewTransition>
+          <ViewTransition name="public-tally-logo" default="none" share="public-brand"><Logo size="mobile-lg" /></ViewTransition>
         </Link>
       </LandingHeader>
 

@@ -16,11 +16,15 @@ export function LogoMark({ className, title = "Tally" }: { className?: string; t
   );
 }
 
-export function Logo({ className }: { className?: string }) {
+export function Logo({ className, size = "default" }: { className?: string; size?: "default" | "mobile-lg" }) {
+  const largeOnMobile = size === "mobile-lg";
+
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <LogoMark className="size-8" title="" />
-      <span className="text-[1.65rem] leading-none font-extrabold tracking-[-0.04em]">Tally</span>
+      <LogoMark className={largeOnMobile ? "max-lg:size-10" : undefined} title="" />
+      <span className={cn("text-[1.65rem] leading-none font-extrabold tracking-[-0.04em]", largeOnMobile && "max-lg:text-3xl")}>
+        Tally
+      </span>
     </span>
   );
 }

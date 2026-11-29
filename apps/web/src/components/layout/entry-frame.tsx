@@ -7,11 +7,11 @@ export function EntryFrame({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-background">
       <header className="pt-safe border-b bg-card">
-        <div className="mx-auto flex min-h-17 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
-          <Link href="/" transitionTypes={["nav-back"]} className="inline-flex min-h-11 items-center" aria-label="Tally — beranda">
-            <ViewTransition name="public-tally-logo" default="none" share="public-brand"><Logo /></ViewTransition>
+        <div className="mx-auto flex min-h-18 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:min-h-17">
+          <Link href="/" transitionTypes={["nav-back"]} className="inline-flex min-h-12 items-center lg:min-h-11" aria-label="Tally — beranda">
+            <ViewTransition name="public-tally-logo" default="none" share="public-brand"><Logo size="mobile-lg" /></ViewTransition>
           </Link>
-          <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline">
+          <Link href="/" className="inline-flex min-h-12 items-center gap-2 text-base font-semibold text-primary hover:underline lg:min-h-11 lg:text-sm">
             <ArrowLeftIcon size={17} aria-hidden /> Beranda
           </Link>
         </div>

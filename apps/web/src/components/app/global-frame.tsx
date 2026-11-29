@@ -6,19 +6,23 @@ import { Logo } from "@/components/brand/logo";
 import { MemberAvatar } from "@/components/members/member-avatar";
 import { useAuth } from "@/hooks/use-auth";
 
-/** Bingkai halaman global (Grup saya, Akun): bar atas di ponsel, sidebar + kolom tengah di desktop. */
+/** Bilah atas ponsel dan area konten untuk halaman di luar grup. */
 export function GlobalFrame({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const name = user?.displayName || user?.email || "Tamu";
   return (
     <>
       <header className="pt-safe sticky top-0 z-30 border-b bg-card lg:hidden">
-        <div className="flex h-14 items-center justify-between px-4">
-          <Link href="/groups" aria-label="Tally — grup saya">
-            <Logo />
+        <div className="flex min-h-18 items-center justify-between gap-4 py-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+          <Link
+            href="/groups"
+            aria-label="Tally — grup saya"
+            className="inline-flex min-h-12 items-center rounded-lg"
+          >
+            <Logo size="mobile-lg" />
           </Link>
-          <Link href="/akun" aria-label="Akun" className="rounded-full">
-            <MemberAvatar member={{ displayName: name, order: 0 }} size="sm" />
+          <Link href="/akun" aria-label="Akun" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full">
+            <MemberAvatar member={{ displayName: name, order: 0 }} size="lg" />
           </Link>
         </div>
       </header>

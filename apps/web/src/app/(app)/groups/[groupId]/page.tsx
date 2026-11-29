@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownLeftIcon, ArrowUpRightIcon, PlusIcon, UserPlusIcon, UsersRoundIcon, WalletIcon } from "lucide-react";
+import { ArrowUpRightIcon, ChevronRightIcon, PlusIcon, UserPlusIcon, WalletIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -66,12 +66,12 @@ export default function GroupOverviewPage() {
           {group && (
             <p className="text-sm text-muted-foreground">
               {members.length} anggota ·{" "}
-              {group.roundCount > 0 ? `sudah ${group.roundCount} kali settle up` : "belum pernah settle up"}
+              {group.roundCount > 0 ? `${group.roundCount} putaran pelunasan` : "belum ada putaran pelunasan"}
             </p>
           )}
         </header>
 
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <section aria-labelledby="posisi" className="grid grid-cols-2 overflow-hidden rounded-card border bg-card">
             <div className="relative isolate col-span-2 flex min-w-0 flex-col gap-3 overflow-hidden bg-feature px-5 py-6 text-feature-foreground sm:px-7 sm:py-8">
               <span aria-hidden className="pointer-events-none absolute -top-13 -right-10 -z-1 size-44 rounded-full border border-feature-muted/25 outline-1 outline-offset-16 outline-feature-muted/20" />
@@ -90,10 +90,13 @@ export default function GroupOverviewPage() {
             <Link
               href={`/groups/${groupId}/settle`}
               transitionTypes={["nav-tab"]}
-              className="flex h-full min-w-0 flex-col gap-1.5 border-t p-4 transition-colors hover:bg-accent sm:px-7 sm:py-5"
+              className="flex h-full min-w-0 flex-col gap-1.5 border-t p-4 transition-colors hover:bg-accent focus-visible:-outline-offset-2 active:bg-accent sm:px-7 sm:py-5"
             >
-              <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground lg:text-sm"><ArrowDownLeftIcon className="size-4" aria-hidden /> Belum lunas</span>
-              <Money value={pendingTotal} className="text-base font-bold lg:text-[1.75rem] lg:leading-none lg:tracking-[-0.03em]" />
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+                Belum lunas
+                <ChevronRightIcon className="ml-auto size-4 shrink-0" aria-hidden />
+              </span>
+              <Money value={pendingTotal} className="text-base font-bold whitespace-normal wrap-anywhere lg:text-[1.75rem] lg:leading-none lg:tracking-[-0.03em]" />
               <span className="text-xs text-muted-foreground lg:text-[0.8125rem]">
                 {pending.length} transfer
                 {claimedCount > 0 && ` · ${claimedCount} menunggu konfirmasi`}
@@ -102,9 +105,12 @@ export default function GroupOverviewPage() {
             <Link
               href={`/groups/${groupId}/anggota`}
               transitionTypes={["nav-tab"]}
-              className="border-s flex h-full min-w-0 flex-col gap-1.5 border-t p-4 transition-colors hover:bg-accent sm:px-7 sm:py-5"
+              className="border-s flex h-full min-w-0 flex-col gap-1.5 border-t p-4 transition-colors hover:bg-accent focus-visible:-outline-offset-2 active:bg-accent sm:px-7 sm:py-5"
             >
-              <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground lg:text-sm"><UsersRoundIcon className="size-4" aria-hidden /> Anggota</span>
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+                Anggota
+                <ChevronRightIcon className="ml-auto size-4 shrink-0" aria-hidden />
+              </span>
               <span className="money text-base font-bold lg:text-[1.75rem] lg:leading-none lg:tracking-[-0.03em]">{members.length} orang</span>
               <span className="text-xs text-muted-foreground lg:text-[0.8125rem]">
                 {unclaimed > 0 ? `${unclaimed} belum bergabung` : "Semua sudah bergabung"}
@@ -191,13 +197,6 @@ export default function GroupOverviewPage() {
           <Panel
             title="Saldo grup"
             className="min-w-0"
-            action={
-              members.length > 1 && (
-                <span aria-hidden className="text-xs font-semibold text-muted-foreground">
-                  ← perlu membayar · akan menerima →
-                </span>
-              )
-            }
             bodyClassName="pt-1.5 pb-3"
           >
             {members.length <= 1 ? (
