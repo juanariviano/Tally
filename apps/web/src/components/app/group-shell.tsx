@@ -17,12 +17,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useGroup } from "@/hooks/use-group";
+import { UNREAD_NOTIFICATION_STATUS_ID, useNotifications } from "@/hooks/use-notifications";
 import { useOnline } from "@/hooks/use-online";
 import { activeSlug, GROUP_ACTIVITY, GROUP_DETAILS, GROUP_MEMBERS, GROUP_TABS, type GroupSection } from "./group-nav";
+import { UnreadNotificationBadge } from "./notification-button";
 
 export function GroupShell({ children }: { children: ReactNode }) {
   const { groupId, group, members, isAdmin, pending, denied, loading } = useGroup();
   const pathname = usePathname();
+  const { unreadCount } = useNotifications();
+  const unreadDescription = unreadCount > 0 ? UNREAD_NOTIFICATION_STATUS_ID : undefined;
   const online = useOnline();
   const base = `/groups/${groupId}`;
   const current = activeSlug(pathname, groupId);
@@ -78,8 +82,15 @@ export function GroupShell({ children }: { children: ReactNode }) {
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon-lg" className="size-13 rounded-xl text-xl" aria-label="Menu grup">
+                <Button
+                  variant="outline"
+                  size="icon-lg"
+                  className="relative size-13 rounded-xl text-xl"
+                  aria-label="Menu grup"
+                  aria-describedby={unreadDescription}
+                >
                   <MenuIcon aria-hidden />
+                  <UnreadNotificationBadge count={unreadCount} className="absolute end-0.5 top-0.5" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -102,9 +113,10 @@ export function GroupShell({ children }: { children: ReactNode }) {
                     </DropdownMenuItem>
                   ))}
                   <DropdownMenuItem asChild className="min-h-12 gap-3 rounded-xl px-3 py-2 text-base">
-                    <Link href="/notifikasi">
+                    <Link href="/notifikasi" aria-describedby={unreadDescription}>
                       <BellIcon aria-hidden />
                       <span>Notifikasi</span>
+                      <UnreadNotificationBadge count={unreadCount} className="ms-auto" />
                     </Link>
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
