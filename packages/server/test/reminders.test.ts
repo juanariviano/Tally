@@ -29,7 +29,7 @@ it("manual dan cron bersamaan hanya mengingatkan transfer pending sekali", async
   const results = await Promise.allSettled([sendSettlementReminderHandler(req("alice", input)), runScheduledReminders()]);
   expect(results[1]?.status).toBe("fulfilled");
   expect(sendPush).toHaveBeenCalledTimes(1);
-  expect(sendPush).toHaveBeenCalledWith("budi", expect.objectContaining({ data: input }));
+  expect(sendPush).toHaveBeenCalledWith("budi");
   expect((await transferFrom(g, "Budi")).reminderCount).toBe(1);
   expect((await transferFrom(g, "Carol")).reminderCount).toBe(0);
   const inbox = await notificationsCol("budi").get();

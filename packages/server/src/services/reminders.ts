@@ -65,7 +65,6 @@ async function reserveReminder(input: SettlementOnlyInput, actor: Actor | null):
       title: `Pengingat dari ${group.name}`,
       body: `Kamu masih perlu transfer ${formatRupiah(settlement.amount)} ke ${creditor?.get("displayName") ?? "penerima"}.`,
       path: `/groups/${groupId}/settle`,
-      data: { groupId, settlementId },
     };
     recordNotification(t, uid, notice, now);
     const logRef = remindersCol(groupId).doc();
@@ -90,7 +89,7 @@ async function reserveReminder(input: SettlementOnlyInput, actor: Actor | null):
 
 async function deliver({ uid, notice, logRef }: ReservedReminder): Promise<ReminderResult> {
   if (!uid) return { inApp: false, push: 0 };
-  const push = await sendPush(uid, notice).catch(() => {
+  const push = await sendPush(uid).catch(() => {
     logger.warn("Gagal mengirim push pengingat", { path: notice.path });
     return 0;
   });

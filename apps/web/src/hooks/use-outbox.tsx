@@ -3,6 +3,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import type { AddTransactionInput } from "@tally/core";
 import { call } from "@/lib/firebase/callable";
+import { getFirebase } from "@/lib/firebase/client";
 import { flushOutbox, outbox, type OutboxItem } from "@/lib/outbox";
 import { useAuth } from "./use-auth";
 import { useOnline } from "./use-online";
@@ -22,8 +23,6 @@ interface OutboxState {
 
 const OutboxContext = createContext<OutboxState | null>(null);
 
-const send = (input: AddTransactionInput) => call("addTransaction", input);
-
 export function OutboxProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const uid = user?.uid ?? null;
@@ -31,7 +30,13 @@ export function OutboxProvider({ children }: { children: ReactNode }) {
   const all = useSyncExternalStore(outbox.subscribe, outbox.getSnapshot, outbox.getServerSnapshot);
   const items = useMemo(() => all.filter((item) => item.uid === uid), [all, uid]);
 
-  const flush = useCallback(() => (uid ? flushOutbox(uid, send) : Promise.resolve()), [uid]);
+  const flush = useCallback(() => {
+    if (!uid) return Promise.resolve();
+    return flushOutbox(uid, (input) => {
+      if (getFirebase().auth.currentUser?.uid !== uid) throw new Error("Sesi akun berubah.");
+      return call("addTransaction", input);
+    });
+  }, [uid]);
 
   // Kirim saat kembali online, saat tab terlihat lagi, dan berkala selama ada antrean.
   useEffect(() => {

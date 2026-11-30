@@ -20,7 +20,7 @@
 | Grup hanya bisa ditutup bila transfer lunas **dan** saldo putaran berjalan nol | Mencegah utang dari transaksi yang belum di-settle hilang saat grup ditutup. |
 | Putaran berbasis `seq`, bukan `roundId` (ADR 0002) | Settle up O(anggota) tulis, tanpa batas jumlah transaksi. |
 | Maks 50 anggota per grup, 100 item per struk, 3 rekening per anggota | Membatasi biaya baca per transaksi & ukuran dokumen. (`packages/core/src/constants.ts`) |
-| Tautan klaim berlaku 3 hari & sekali pakai; undangan umum 7 hari | Tautan klaim bisa memindahkan identitas anggota, jadi dibuat lebih ketat. |
+| Tautan klaim berlaku 3 hari dan sekali pakai, undangan umum 7 hari | Tautan klaim terikat ke kondisi keanggotaan saat dibuat. Klaim ulang hanya untuk anggota dengan akun tamu aktif. |
 | Kuota scan struk 20/pengguna/hari | Mengendalikan biaya AI (`SCAN_DAILY_LIMIT`). |
 | Pengingat otomatis setiap 2 hari pukul 09.00 WIB (bisa diubah admin, 0 = mati) | Sopan tetapi tetap jalan. |
 | Rate limit: buat grup 20/hari, undangan 50/hari, join 10/jam per akun & 30/jam per IP | Mencegah penyalahgunaan; App Check tetap lapisan utama. |
