@@ -159,11 +159,11 @@ interface PendingNotice {
   notice: Notice;
 }
 
-function noticeFor(ctx: GroupContext, settlement: Settlement, settlementId: string, to: "debtor" | "recipient", body: string): PendingNotice {
+function noticeFor(ctx: GroupContext, settlement: Settlement, to: "debtor" | "recipient", body: string): PendingNotice {
   const memberId = to === "debtor" ? settlement.fromMember : settlement.toMember;
   return {
     uid: ctx.members.find((m) => m.id === memberId)?.uid ?? null,
-    notice: { title: ctx.group.name, body, path: `/groups/${ctx.groupId}/settle`, data: { groupId: ctx.groupId, settlementId } },
+    notice: { title: ctx.group.name, body, path: `/groups/${ctx.groupId}/settle` },
   };
 }
 
@@ -218,13 +218,13 @@ export async function markSettlementPaid(actor: Actor, input: z.output<typeof ma
     }
     const amount = formatRupiah(settlement.amount);
     const notice = isDebtor
-      ? noticeFor(ctx, settlement, input.settlementId, "recipient", `${me.displayName} bilang sudah transfer ${amount} ke kamu. Cek lalu konfirmasi di Tally.`)
-      : noticeFor(ctx, settlement, input.settlementId, "debtor", `${me.displayName} menandai transfer ${amount} darimu sudah diterima. Lunas!`);
+      ? noticeFor(ctx, settlement, "recipient", `${me.displayName} bilang sudah transfer ${amount} ke kamu. Cek lalu konfirmasi di Tally.`)
+      : noticeFor(ctx, settlement, "debtor", `${me.displayName} menandai transfer ${amount} darimu sudah diterima. Lunas!`);
     recordNotification(t, notice.uid, notice.notice, now);
     return { result: { ok: true as const, status: next as "claimed" | "paid", alreadyPaid: false }, notice };
   });
 
-  if (outcome.notice) await notifyQuietly(outcome.notice.uid, outcome.notice.notice);
+  if (outcome.notice) await notifyQuietly(outcome.notice.uid, outcome.notice.notice.path);
   return outcome.result;
 }
 
@@ -249,12 +249,12 @@ export async function confirmSettlement(actor: Actor, input: z.output<typeof set
     });
     t.update(groupRef(input.groupId), { pendingCount: counters.pendingCount, updatedAt: now });
     const who = role === "admin" ? `${me.displayName} (admin)` : me.displayName;
-    const notice = noticeFor(ctx, settlement, input.settlementId, "debtor", `${who} mengonfirmasi transfer ${formatRupiah(settlement.amount)} darimu. Lunas!`);
+    const notice = noticeFor(ctx, settlement, "debtor", `${who} mengonfirmasi transfer ${formatRupiah(settlement.amount)} darimu. Lunas!`);
     recordNotification(t, notice.uid, notice.notice, now);
     return { result: { ok: true as const, alreadyPaid: false }, notice };
   });
 
-  if (outcome.notice) await notifyQuietly(outcome.notice.uid, outcome.notice.notice);
+  if (outcome.notice) await notifyQuietly(outcome.notice.uid, outcome.notice.notice.path);
   return outcome.result;
 }
 
@@ -283,7 +283,6 @@ export async function rejectSettlement(actor: Actor, input: z.output<typeof reje
     const notice = noticeFor(
       ctx,
       settlement,
-      input.settlementId,
       "debtor",
       `${me.displayName} belum menerima transfer ${formatRupiah(settlement.amount)} darimu: "${input.note}". Cek lalu lunasi lagi.`,
     );
@@ -291,7 +290,7 @@ export async function rejectSettlement(actor: Actor, input: z.output<typeof reje
     return notice;
   });
 
-  await notifyQuietly(notice.uid, notice.notice);
+  await notifyQuietly(notice.uid, notice.notice.path);
   return { ok: true as const };
 }
 
@@ -322,11 +321,11 @@ export async function reopenSettlement(actor: Actor, input: z.output<typeof reop
       nextReminderAt: interval > 0 ? addDays(now, interval) : null,
     });
     t.update(groupRef(input.groupId), { pendingCount: counters.pendingCount, updatedAt: now });
-    const notice = noticeFor(ctx, settlement, input.settlementId, "debtor", `${me.displayName} membuka kembali transfer ${formatRupiah(settlement.amount)}: "${input.note}".`);
+    const notice = noticeFor(ctx, settlement, "debtor", `${me.displayName} membuka kembali transfer ${formatRupiah(settlement.amount)}: "${input.note}".`);
     recordNotification(t, notice.uid, notice.notice, now);
     return notice;
   });
-  await notifyQuietly(notice.uid, notice.notice);
+  await notifyQuietly(notice.uid, notice.notice.path);
   return { ok: true as const };
 }
 

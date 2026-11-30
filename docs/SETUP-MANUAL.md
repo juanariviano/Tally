@@ -100,7 +100,6 @@ pesan "Server belum dikonfigurasi" dan log terminal/Vercel menyebut variabel yan
    | `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | dari §7 |
    | `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` | dari §8 |
 
-   `APP_URL` tidak perlu: server memakai domain produksi Vercel otomatis.
 4. Deploy. Setelah domain jadi (mis. `tally-id.vercel.app`): Firebase Console → **Authentication →
    Settings → Authorized domains → Add domain**. Tanpa ini login Google di domain Vercel ditolak
    (`auth/unauthorized-domain`). Cukup domain produksi; URL *preview* Vercel berganti tiap deploy, jadi
@@ -123,6 +122,7 @@ Field `expiresAt` tetap ditulis; bila suatu saat pindah ke Blaze, cukup tambahka
 Project settings → **Cloud Messaging** → *Web Push certificates* → **Generate key pair** → salin ke
 `NEXT_PUBLIC_FIREBASE_VAPID_KEY` (`.env.local` dan Vercel). Di iPhone, notifikasi web hanya jalan setelah
 Tally ditambahkan ke Layar Utama (Safari → Bagikan → Tambah ke Layar Utama), lalu diaktifkan di halaman Akun.
+Push menampilkan pesan umum dan membuka kotak masuk Tally. Pengguna bisa mengaktifkan kembali push di halaman Akun setelah keluar dan masuk lagi.
 
 ### Kotak masuk Tally dan pengingat WhatsApp manual
 

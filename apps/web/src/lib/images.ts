@@ -9,9 +9,9 @@
  *    Firestore, sehingga firestore.rules diperiksa (hanya pembayar, penerima, admin).
  * Server tetap memeriksa ukuran dan isi file (magic bytes); batas di sini hanya agar cepat gagal.
  */
-import { doc, getDoc, type Bytes } from "firebase/firestore";
+import { doc, getDoc, type Bytes } from "firebase/firestore/lite";
 import { LIMITS, PROOF_IMAGE_TYPES, SCAN_IMAGE_TYPES } from "@tally/core";
-import { getFirebase } from "./firebase/client";
+import { getProofFirestore } from "./firebase/client";
 
 export class ImageError extends Error {}
 
@@ -84,13 +84,9 @@ export async function proofImagePayload(file: File): Promise<ImagePayload> {
   throw new ImageError("Foto bukti terlalu besar. Coba tangkapan layar saja.");
 }
 
-/**
- * Membuka bukti bayar lewat SDK Firestore (firestore.rules diperiksa: pembayar, penerima, admin).
- * Kembalian: object URL; panggil URL.revokeObjectURL saat tidak dipakai.
- */
+/** Membuka bukti dari server tanpa memasukkan fotonya ke cache offline Firestore. */
 export async function loadProofImage(groupId: string, settlementId: string): Promise<string> {
-  const { db } = getFirebase();
-  const snap = await getDoc(doc(db, "groups", groupId, "settlementProofs", settlementId));
+  const snap = await getDoc(doc(getProofFirestore(), "groups", groupId, "settlementProofs", settlementId));
   const data = snap.data() as { data?: Bytes; mimeType?: string } | undefined;
   if (!data?.data) throw new ImageError("Bukti bayar tidak ditemukan.");
   // Salin ke ArrayBuffer biasa (BlobPart tidak menerima buffer yang mungkin SharedArrayBuffer).

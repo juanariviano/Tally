@@ -21,6 +21,8 @@ import {
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { LIMITS } from "@tally/core";
 import { getFirebase } from "./firebase/client";
+import { outbox } from "./outbox";
+import { setTrustedDevice } from "./trusted-device";
 
 function googleProvider() {
   const provider = new GoogleAuthProvider();
@@ -103,5 +105,13 @@ export async function signInAsGuest(name: string) {
 
 export async function logOut() {
   const { auth } = getFirebase();
+  const uid = auth.currentUser?.uid;
+  await import("./messaging").then(({ disablePush }) => disablePush()).catch(() => {});
   await signOut(auth);
+  if (uid) outbox.removeForUser(uid);
+  try {
+    setTrustedDevice(false);
+  } catch {
+    // Mode privat dapat memblokir localStorage.
+  }
 }

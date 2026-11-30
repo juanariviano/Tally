@@ -4,7 +4,7 @@
  * Antrean "kirim nanti" untuk transaksi baru (dipakai sambil makan, sinyal tidak stabil).
  *
  * Alur:
- *   1. Form menyimpan permintaan ke antrean (localStorage) — bertahan walau tab ditutup.
+ *   1. Form menyimpan permintaan ke antrean. Di perangkat tepercaya, antrean bertahan saat tab ditutup.
  *   2. Antrean dikirim ke callable `addTransaction` satu per satu.
  *   3. Gagal karena jaringan → tetap di antrean, dicoba lagi saat online.
  *      Gagal karena validasi/izin → ditandai gagal dan ditampilkan ke pengguna.
@@ -14,6 +14,7 @@
  */
 import type { AddTransactionInput } from "@tally/core";
 import { toCallError } from "./firebase/callable";
+import { isTrustedDevice } from "./trusted-device";
 
 export interface OutboxItem {
   id: string;
@@ -47,7 +48,10 @@ function read(): OutboxItem[] {
 function write(items: OutboxItem[]) {
   cache = items;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    if (isTrustedDevice()) {
+      if (items.length > 0) localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      else localStorage.removeItem(STORAGE_KEY);
+    }
   } catch {
     // Penyimpanan penuh/tidak tersedia: antrean tetap hidup di memori untuk sesi ini.
   }
@@ -57,8 +61,18 @@ function write(items: OutboxItem[]) {
 export const outbox = {
   subscribe(listener: () => void) {
     listeners.add(listener);
+    const trusted = isTrustedDevice();
+    if (!trusted) {
+      // Migrasikan antrean lama ke memori sebelum menghapus salinannya dari disk.
+      read();
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Mode privat dapat memblokir localStorage.
+      }
+    }
     const onStorage = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY) {
+      if (trusted && event.key === STORAGE_KEY) {
         cache = null;
         listener();
       }
@@ -81,6 +95,9 @@ export const outbox = {
   },
   remove(id: string) {
     write(read().filter((item) => item.id !== id));
+  },
+  removeForUser(uid: string) {
+    write(read().filter((item) => item.uid !== uid));
   },
 };
 
