@@ -79,6 +79,8 @@ export interface MemberDoc<TS> {
 export interface InviteDoc<TS> {
   tokenHash: string;
   memberId: string | null;
+  /** Untuk tautan klaim, UID saat tautan dibuat. Null = nama belum diklaim. */
+  claimFromUid?: string | null;
   singleUse: boolean;
   expiresAt: TS;
   revoked: boolean;

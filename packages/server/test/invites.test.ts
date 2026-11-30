@@ -3,6 +3,7 @@ import { addMemberHandler, updateMemberHandler } from "../src/handlers/members";
 import { createInviteHandler, joinGroupHandler, listInvitesHandler, previewInviteHandler } from "../src/handlers/invites";
 import { addTransactionHandler } from "../src/handlers/transactions";
 import { settleUpHandler } from "../src/handlers/settlements";
+import { adminAuth } from "../src/lib/admin";
 import { invitesCol } from "../src/lib/refs";
 import { expectCode, readGroup, readSettlements, readSummaryDoc, req, rid, setupGroup } from "./helpers";
 
@@ -23,6 +24,7 @@ describe("undangan, klaim nama, dan anggota", () => {
     const g = await setupGroup("alice", ["Budi"]);
     const budiId = g.ids["Budi"]!;
     const claim = await createInviteHandler(req("alice", { groupId: g.groupId, memberId: budiId }));
+    const olderClaim = await createInviteHandler(req("alice", { groupId: g.groupId, memberId: budiId }));
     const preview = await previewInviteHandler(req(null, { token: claim.token }));
     expect(preview.memberName).toBe("Budi");
 
@@ -32,13 +34,16 @@ describe("undangan, klaim nama, dan anggota", () => {
 
     // Sekali pakai.
     await expectCode(joinGroupHandler(req("orang-lain", { token: claim.token }, { anonymous: true })), "not-found");
+    await expectCode(previewInviteHandler(req(null, { token: olderClaim.token })), "not-found");
+    await expectCode(joinGroupHandler(req("orang-lain", { token: olderClaim.token }, { anonymous: true })), "not-found");
   });
 
   it("klaim ulang memindahkan keanggotaan ke akun baru (tamu yang kehilangan akun anonim)", async () => {
     const g = await setupGroup("alice", ["Budi"]);
     const budiId = g.ids["Budi"]!;
+    const originalGuest = await adminAuth().createUser({ uid: rid() });
     const first = await createInviteHandler(req("alice", { groupId: g.groupId, memberId: budiId }));
-    await joinGroupHandler(req("tamu-lama", { token: first.token }, { anonymous: true }));
+    await joinGroupHandler(req(originalGuest.uid, { token: first.token }, { anonymous: true }));
 
     // Budi berutang ke Alice, lalu kehilangan akun anonimnya.
     await addTransactionHandler(
@@ -58,10 +63,34 @@ describe("undangan, klaim nama, dan anggota", () => {
     await joinGroupHandler(req("tamu-baru", { token: second.token }, { anonymous: true }));
     const group = await readGroup(g.groupId);
     expect(group.memberUids).toContain("tamu-baru");
-    expect(group.memberUids).not.toContain("tamu-lama");
+    expect(group.memberUids).not.toContain(originalGuest.uid);
     // uid pihak transfer ikut diperbarui (dipakai firestore.rules untuk bukti bayar).
     const [s] = await readSettlements(g.groupId);
     expect(s!.fromUid).toBe("tamu-baru");
+  });
+
+  it("mempertahankan keanggotaan bila akun tamu sudah ditautkan ke email", async () => {
+    const g = await setupGroup("alice", ["Budi"]);
+    const memberId = g.ids["Budi"]!;
+    const guest = await adminAuth().createUser({ uid: rid() });
+    const groupTarget = { groupId: g.groupId, memberId };
+    const first = await createInviteHandler(req("alice", groupTarget));
+    await joinGroupHandler(req(guest.uid, { token: first.token }, { anonymous: true }));
+
+    const recovery = await createInviteHandler(req("alice", groupTarget));
+    await adminAuth().updateUser(guest.uid, { email: `${guest.uid}@example.com`, password: "demo-test-pass" });
+
+    await expectCode(createInviteHandler(req("alice", groupTarget)), "failed-precondition");
+    await expectCode(joinGroupHandler(req("pengguna-baru", { token: recovery.token })), "not-found");
+    expect((await readGroup(g.groupId)).memberUids).toEqual(["alice", guest.uid]);
+  });
+
+  it("tidak menerbitkan tautan klaim untuk admin", async () => {
+    const g = await setupGroup("alice");
+    await expectCode(
+      createInviteHandler(req("alice", { groupId: g.groupId, memberId: g.ownerMemberId })),
+      "failed-precondition",
+    );
   });
 
   it("undangan umum: nama wajib dan tidak boleh sama dengan anggota lain", async () => {
