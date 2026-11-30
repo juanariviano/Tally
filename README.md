@@ -13,7 +13,7 @@ Untuk teman kos, teman perjalanan, dan siapa pun yang berbagi tagihan.
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS-4-087EA4?logo=tailwindcss&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-workspace-225A47?logo=pnpm&logoColor=white)
 
-[Cara kerja](#-cara-kerja) · [Mulai](#-menjalankan-tally) · [Data contoh](#-coba-dengan-data-contoh) · [API](#-api) · [Pengujian](#-pengujian) · [Struktur repo](#-struktur-repositori)
+[Cara kerja](#-cara-kerja) · [Mulai](#-menjalankan-tally) · [Data contoh](#-coba-dengan-data-contoh) · [API](#-api) · [Pengujian](#-pengujian) · [Keamanan](#-akses-dan-penyimpanan-data) · [Struktur repo](#-struktur-repositori)
 
 </div>
 
@@ -29,12 +29,13 @@ menerima tautan undangan bisa bergabung sebagai tamu dengan mengisi nama.
 | Catat dari struk | Pindai foto jika penyedia pemindaian sudah dikonfigurasi. Periksa hasilnya sebelum menyimpan transaksi. |
 | Catat saat offline | Simpan pengeluaran di antrean lokal. Tally mengirimkannya saat koneksi kembali. |
 | Lunasi transfer | Lihat siapa yang perlu dibayar. Pembayar bisa menandai sudah transfer, lalu penerima mengonfirmasi. |
+| Pantau pengingat | Lihat pengingat transfer dan perubahan status pembayaran di **Notifikasi**. Angka di navigasi mengikuti jumlah pesan belum dibaca di kotak masuk. |
 
 ```mermaid
 flowchart LR
-    Web["Peramban · Next.js"] -->|Baca sesuai aturan akses| DB[("Firestore")]
+    Web["Peramban · Next.js"] -->|"Baca · App Check + aturan akses"| DB[("Firestore")]
     DB -.->|Pembaruan realtime| Web
-    Web -->|"POST /api/{fn}"| API["Next.js Route Handler · Vercel"]
+    Web -->|"POST /api/{fn} · App Check"| API["Next.js Route Handler · Vercel"]
     API --> Server["@tally/server · validasi dan otorisasi"]
     Server --> Core["@tally/core · pembagian dan saldo"]
     Server -->|Tulis transaksi dan saldo| DB
@@ -42,8 +43,10 @@ flowchart LR
 
 Tally memakai Firebase Auth dan Firestore. Server memperbarui transaksi dan saldo
 ringkas dalam satu transaksi Firestore. Peramban menerima perubahan lewat listener
-dan memakai cache lokal saat offline. Deployment proyek memakai Firebase Spark dan
-Vercel Hobby. [Arsitektur Tally](docs/ARSITEKTUR.md) · [Keputusan hosting](docs/adr/0009-backend-vercel-tanpa-blaze.md)
+dan menyimpan data sesi di memori untuk penggunaan offline. Untuk menyimpan data dan
+draf antar sesi di perangkat pribadi, aktifkan **Akun → Perangkat tepercaya**.
+Deployment proyek memakai Firebase Spark dan Vercel Hobby.
+[Arsitektur Tally](docs/ARSITEKTUR.md) · [Keputusan hosting](docs/adr/0009-backend-vercel-tanpa-blaze.md)
 
 <details>
 <summary><b>Aturan pembagian dan pelunasan</b></summary>
@@ -76,7 +79,8 @@ pnpm install --frozen-lockfile
 
 ### Dengan emulator Firebase
 
-Mode ini memakai project lokal `demo-tally` dan memerlukan Java 21.
+Gunakan mode ini untuk pengembangan dan pengujian di localhost. Firebase Emulator
+memakai project lokal `demo-tally` dan memerlukan Java 21.
 
 1. Jalankan Auth dan Firestore Emulator di terminal pertama.
 
@@ -113,17 +117,19 @@ pnpm dev
 ```
 
 > [!IMPORTANT]
-> `pnpm dev` membaca dan menulis ke project Firebase yang kamu isi. Pakai
-> `pnpm dev:emulator` untuk mencoba alur dengan data lokal.
+> `pnpm dev` membaca dan menulis ke project Firebase yang kamu isi. Firestore
+> produksi mewajibkan token App Check dan dapat menolak pembacaan dari localhost.
+> Gunakan `pnpm dev:emulator` untuk menguji grup dan notifikasi dengan data lokal.
 
 <details>
-<summary><b>Konfigurasi fitur opsional</b></summary>
+<summary><b>Konfigurasi fitur dan App Check</b></summary>
 
 | Variabel | Kegunaan |
 | --- | --- |
 | `RECEIPT_AI_*` | Penyedia, model, dan kunci API untuk memindai struk. |
 | `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | Notifikasi push melalui Firebase Cloud Messaging (FCM). |
-| `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` | Firebase App Check di peramban. |
+| `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` | Site key reCAPTCHA Enterprise yang terdaftar di Firebase App Check untuk domain produksi. |
+| `ENFORCE_APP_CHECK` | Set `true` di Vercel Production untuk mewajibkan token App Check pada API. Pengaturan Cloud Firestore ada di Firebase Console. |
 | `CRON_SECRET` | Autentikasi job pengingat di Vercel. |
 
 [Lihat semua variabel di .env.example](apps/web/.env.example)
@@ -138,11 +144,14 @@ pnpm dev
 3. Simpan pengeluaran dan lihat perubahannya di **Ringkasan**.
 4. Buka **Pelunasan** untuk melihat transfer yang menunggu konfirmasi. Buka
    **Anggota** untuk membuat tautan undangan.
+5. Buka **Notifikasi** dan pilih pesan yang belum dibaca untuk melihat angka di
+   navigasi berkurang.
 
 ## 🔌 API
 
-Operasi aplikasi memakai `POST /api/{fn}` dengan body JSON. Endpoint yang
-memerlukan login memakai token ID Firebase di header `Authorization: Bearer`.
+Operasi aplikasi memakai `POST /api/{fn}` dengan body JSON dan token App Check
+di header `X-Firebase-AppCheck` pada produksi. Endpoint yang memerlukan login
+juga memakai token ID Firebase di header `Authorization: Bearer`.
 Server mengembalikan `{ result }` saat berhasil. Jika gagal, respons berisi
 `{ error: { code, message } }` dan bisa menyertakan `details`. `previewInvite` bisa
 dipanggil sebelum login untuk menampilkan undangan.
@@ -153,6 +162,7 @@ dipanggil sebelum login untuk menampilkan undangan.
 | Undangan | `createInvite`, `previewInvite`, `joinGroup` |
 | Transaksi dan struk | `addTransaction`, `updateTransaction`, `deleteTransaction`, `scanReceipt` |
 | Pelunasan | `settleUp`, `markSettlementPaid`, `confirmSettlement`, `rejectSettlement` |
+| Notifikasi dan pengingat manual | `markNotificationRead`, `sendSettlementReminder` |
 | Pengingat terjadwal | `GET /api/cron/reminders` dengan `CRON_SECRET` |
 
 [Daftar handler](packages/server/src/handlers/index.ts) · [Tipe input dan output](packages/core/src/api.ts)
@@ -167,6 +177,7 @@ dipanggil sebelum login untuk menampilkan undangan.
 | `pnpm check` | Pemeriksaan cepat dan pengujian emulator. |
 | `pnpm build` | Build produksi Next.js. |
 | `pnpm test:e2e` | Tes Playwright dengan emulator, data contoh, dan aplikasi yang sedang berjalan. |
+| `pnpm audit --prod` | Cek advisori yang diketahui pada dependensi produksi. |
 
 Tes emulator dan Playwright lokal memakai Java 21. Playwright memakai Google
 Chrome untuk proyek ponsel lokal. Pasang Firefox dan WebKit untuk menjalankan
@@ -179,19 +190,28 @@ pnpm test:e2e
 
 `pnpm deploy:rules` menerapkan aturan akses dan indeks Firestore. `pnpm deploy:all`
 juga menerapkan konfigurasi Firebase Auth. Kedua perintah memakai project Firebase
-aktif. [Konfigurasi CI](.github/workflows/ci.yml) · [Konfigurasi Playwright](apps/web/playwright.config.ts)
+aktif. Untuk menerbitkan aturan Firestore saja ke project tertentu, gunakan
+`pnpm exec firebase deploy --only firestore:rules --project PROJECT_ID`.
+[Konfigurasi CI](.github/workflows/ci.yml) · [Konfigurasi Playwright](apps/web/playwright.config.ts)
 
 ## 🔒 Akses dan penyimpanan data
 
 - Aturan Firestore membatasi pembacaan data grup ke anggota. Penulisan data grup
   lewat API, sementara perubahan nama akun sendiri diizinkan oleh aturan Firestore.
-- Server memeriksa token, skema permintaan, dan peran anggota sebelum menulis.
-  Token undangan punya masa berlaku dan bisa dicabut. Server menyimpan hash token.
+- App Check diwajibkan pada Cloud Firestore dan API Tally di produksi. Server
+  memeriksa identitas pengguna, skema permintaan, dan peran anggota sebelum menulis.
+- Token undangan punya masa berlaku, bisa dicabut, dan disimpan sebagai hash.
+  Tautan klaim terikat pada keanggotaan saat dibuat dan hanya bisa dipakai sekali.
+  Klaim ulang hanya untuk anggota biasa dengan akun tamu yang masih bisa diverifikasi.
+- Kotak masuk hanya dapat dibaca oleh pemilik akun. Badge menghitung pesan belum
+  dibaca dari 20 pesan terbaru. Push menampilkan pesan umum, sementara rincian
+  pembayaran tersedia di kotak masuk. Logout membersihkan draf lokal dan
+  menonaktifkan push di perangkat tersebut.
 - Foto struk dikirim ke penyedia pemindaian saat diminta. Tally menyimpan rincian
   transaksi yang kamu konfirmasi.
-- Pembayar, penerima, dan admin bisa melihat foto bukti bayar berukuran hingga
-  700 KB. Tally menghapus fotonya saat grup ditutup. Admin dapat menghapus grup
-  yang sudah ditutup beserta riwayatnya.
+- Pembayar, penerima, dan admin bisa membuka foto bukti bayar hingga 700 KB dari
+  server. Foto tidak masuk cache persisten dan dihapus saat grup ditutup. Admin
+  dapat menghapus grup yang sudah ditutup beserta riwayatnya.
 - Simpan kunci service account, kunci pemindaian, dan `CRON_SECRET` di variabel
   lingkungan server. [Aturan akses Firestore](firestore.rules) · [Detail keamanan](docs/ARSITEKTUR.md)
 
