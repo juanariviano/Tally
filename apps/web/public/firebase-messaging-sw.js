@@ -1,44 +1,34 @@
-/*
- * Service worker web push Tally (FCM). Sengaja tanpa SDK Firebase: kita hanya perlu
- * menampilkan notifikasi dan membuka tautan saat diketuk. Pesan dikirim oleh fungsi
- * sendReminders / sendSettlementReminder (functions/src/services/reminders.ts).
- */
+const PUSH_CACHE = "tally-push-v1";
+const PUSH_CONSENT = "/.well-known/tally-push-consent";
+
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
-  let payload = {};
-  try {
-    payload = event.data ? event.data.json() : {};
-  } catch {
-    payload = { notification: { title: "Tally", body: event.data ? event.data.text() : "" } };
-  }
-  const notification = payload.notification || {};
-  const data = payload.data || {};
-  const title = notification.title || data.title || "Tally";
-  const link = (payload.fcmOptions && payload.fcmOptions.link) || data.link || "/groups";
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body: notification.body || data.body || "",
+  event.waitUntil((async () => {
+    const message = event.data?.json();
+    const recipientUid = message?.data?.recipientUid;
+    if (!recipientUid) return;
+    const consent = await caches.match(PUSH_CONSENT, { cacheName: PUSH_CACHE });
+    if ((await consent?.text()) !== recipientUid) return;
+
+    await self.registration.showNotification("Tally", {
+      body: "Buka Tally untuk melihat notifikasi baru.",
       icon: "/pwa-icon/192",
       badge: "/pwa-icon/96",
-      tag: data.settlementId ? `settlement-${data.settlementId}` : undefined,
-      data: { link },
-    }),
-  );
+      tag: "tally-inbox",
+    });
+  })().catch(() => {}));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const link = (event.notification.data && event.notification.data.link) || "/groups";
-  event.waitUntil(
-    (async () => {
-      const url = new URL(link, self.location.origin).href;
-      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      for (const client of windows) {
-        if (client.url === url && "focus" in client) return client.focus();
-      }
-      return self.clients.openWindow(url);
-    })(),
-  );
+  event.waitUntil((async () => {
+    const consent = await caches.match(PUSH_CONSENT, { cacheName: PUSH_CACHE });
+    if (!consent) return;
+    const url = new URL("/notifikasi", self.location.origin).href;
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const inbox = windows.find((client) => client.url === url);
+    return inbox ? inbox.focus() : self.clients.openWindow(url);
+  })());
 });

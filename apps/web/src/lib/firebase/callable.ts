@@ -25,7 +25,7 @@ export class ApiCallError extends Error {
 }
 
 /** Scan struk menunggu AI; endpoint lain cepat. */
-const TIMEOUT_MS: Partial<Record<CallableName, number>> = { scanReceipt: 70_000 };
+const TIMEOUT_MS: Partial<Record<CallableName, number>> = { scanReceipt: 70_000, unregisterDevice: 3_000 };
 
 async function authHeaders(): Promise<Record<string, string>> {
   const { auth, appCheck } = getFirebase();

@@ -27,11 +27,11 @@ import {
   type revokeInviteInputSchema,
 } from "@tally/core";
 import type { z } from "zod";
-import { db } from "../lib/admin";
+import { adminAuth, db } from "../lib/admin";
 import { groupRef, invitesCol, membersCol, settlementsCol, userRef } from "../lib/refs";
 import { addDays, toIso } from "../lib/time";
 import { hashToken, newInviteToken } from "../lib/tokens";
-import { assertAdmin, assertGroupExists, assertGroupOpen, assertMember, type Actor } from "../policies";
+import { assertAdmin, assertGroupExists, assertGroupOpen, assertMember, type Actor, type Member } from "../policies";
 import { readGroupContext, sameName } from "./context";
 
 const INVALID_INVITE = "Tautan undangan tidak valid, sudah dipakai, atau sudah kedaluwarsa.";
@@ -43,10 +43,27 @@ function invalidInvite(): never {
 function isUsable(invite: InviteDoc<Timestamp>, tokenHash: string, now: Timestamp): boolean {
   return (
     invite.tokenHash === tokenHash &&
+    (invite.memberId === null || invite.claimFromUid !== undefined) &&
     !invite.revoked &&
     invite.expiresAt.toMillis() > now.toMillis() &&
     !(invite.singleUse && invite.uses > 0)
   );
+}
+
+function isSameClaimTarget(target: Member | undefined, invite: InviteDoc<Timestamp>): target is Member {
+  return target?.role === "member" && target.uid === invite.claimFromUid;
+}
+
+async function canClaimMember(member: Member): Promise<boolean> {
+  if (member.role !== "member") return false;
+  if (member.uid === null) return true;
+  try {
+    const user = await adminAuth().getUser(member.uid);
+    return !user.disabled && !user.email && !user.phoneNumber && user.providerData.length === 0;
+  } catch (error) {
+    if ((error as { code?: string }).code === "auth/user-not-found") return false;
+    throw error;
+  }
 }
 
 /** Mencari dokumen undangan dari hash token (collection group query, butuh indeks tokenHash). */
@@ -65,8 +82,12 @@ export async function createInvite(actor: Actor, input: z.output<typeof createIn
     assertGroupOpen(ctx.group);
 
     const memberId = input.memberId ?? null;
-    if (memberId && !ctx.members.some((m) => m.id === memberId)) {
-      throw new ApiError("not-found", "Anggota yang akan diklaim tidak ditemukan.");
+    const target = memberId ? ctx.members.find((m) => m.id === memberId) : undefined;
+    if (memberId) {
+      if (!target) throw new ApiError("not-found", "Anggota yang akan diklaim tidak ditemukan.");
+      if (!(await canClaimMember(target))) {
+        throw new ApiError("failed-precondition", "Tautan klaim hanya untuk nama yang belum diklaim atau anggota dengan akun tamu aktif.");
+      }
     }
 
     const now = Timestamp.now();
@@ -74,6 +95,7 @@ export async function createInvite(actor: Actor, input: z.output<typeof createIn
     const invite: InviteDoc<Timestamp> = {
       tokenHash,
       memberId,
+      ...(target ? { claimFromUid: target.uid } : {}),
       singleUse: memberId !== null,
       expiresAt,
       revoked: false,
@@ -110,16 +132,17 @@ export async function listInvites(actor: Actor, input: z.output<typeof groupOnly
       assertAdmin(me);
       const snap = await t.get(invitesCol(input.groupId).orderBy("createdAt", "desc").limit(50));
       const now = Date.now();
-      const names = new Map(ctx.members.map((m) => [m.id, m.displayName]));
+      const members = new Map(ctx.members.map((member) => [member.id, member]));
       const invites: InviteSummary[] = snap.docs.map((d) => {
         const invite = d.data() as InviteDoc<Timestamp>;
+        const target = invite.memberId ? members.get(invite.memberId) : undefined;
         return {
           inviteId: d.id,
           memberId: invite.memberId,
-          memberName: invite.memberId ? (names.get(invite.memberId) ?? null) : null,
+          memberName: target?.displayName ?? null,
           singleUse: invite.singleUse,
           uses: invite.uses,
-          revoked: invite.revoked,
+          revoked: invite.revoked || (invite.memberId !== null && !isSameClaimTarget(target, invite)),
           expired: invite.expiresAt.toMillis() <= now,
           createdAt: toIso(invite.createdAt),
           expiresAt: toIso(invite.expiresAt),
@@ -148,11 +171,13 @@ export async function previewInvite(input: z.output<typeof previewInviteInputSch
   if (!invite || !group || !isUsable(invite, tokenHash, Timestamp.now())) invalidInvite();
 
   const members = membersSnap.docs.map((d) => ({ id: d.id, ...(d.data() as MemberDoc<Timestamp>) }));
+  const target = invite.memberId ? members.find((m) => m.id === invite.memberId) : undefined;
+  if (invite.memberId && !isSameClaimTarget(target, invite)) invalidInvite();
   return {
     groupName: group.name,
     groupStatus: group.status,
     inviterName: members.find((m) => m.uid === invite.createdBy)?.displayName ?? null,
-    memberName: invite.memberId ? (members.find((m) => m.id === invite.memberId)?.displayName ?? null) : null,
+    memberName: target?.displayName ?? null,
     memberCount: members.length,
     expiresAt: toIso(invite.expiresAt),
   };
@@ -187,16 +212,17 @@ export async function joinGroup(actor: Actor, input: z.output<typeof joinGroupIn
     if (invite.memberId) {
       // ── Tautan klaim: ikat nama yang dibuat admin ke akun ini ──
       const target = members.find((m) => m.id === invite.memberId);
-      if (!target) invalidInvite();
+      if (!isSameClaimTarget(target, invite) || group.adminUids.includes(target.uid ?? "")) invalidInvite();
       const newName = input.displayName ?? target.displayName;
       if (members.some((m) => m.id !== target.id && sameName(m.displayName, newName))) {
         throw new ApiError("already-exists", "Nama ini sudah dipakai anggota lain.");
       }
-      // Transfer milik anggota ini menyimpan uid pihaknya (untuk storage.rules) → ikut diperbarui.
+      // UID pihak transfer ikut diperbarui untuk pemeriksaan akses bukti bayar.
       const [fromSnap, toSnap] = await Promise.all([
         t.get(settlementsCol(groupId).where("fromMember", "==", target.id)),
         t.get(settlementsCol(groupId).where("toMember", "==", target.id)),
       ]);
+      if (!(await canClaimMember(target))) invalidInvite();
 
       // ── Tulis ──
       const previousUid = target.uid; // terisi bila ini klaim ulang (akun tamu lama hilang)
@@ -205,11 +231,8 @@ export async function joinGroup(actor: Actor, input: z.output<typeof joinGroupIn
         displayName: newName,
         joinedAt: target.joinedAt ?? now,
       });
-      const withoutPrevious = (uids: string[]) => uids.filter((uid) => uid !== previousUid);
       t.update(groupRef(groupId), {
-        memberUids: [...new Set([...withoutPrevious(group.memberUids), actor.uid])],
-        adminUids:
-          target.role === "admin" ? [...new Set([...withoutPrevious(group.adminUids), actor.uid])] : group.adminUids,
+        memberUids: [...new Set([...group.memberUids.filter((uid) => uid !== previousUid), actor.uid])],
         updatedAt: now,
       });
       fromSnap.docs.forEach((d) => t.update(d.ref, { fromUid: actor.uid }));

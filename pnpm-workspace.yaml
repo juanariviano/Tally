@@ -18,6 +18,11 @@ catalog:
 # sudah tidak butuh require(esm).
 overrides:
   "jwks-rsa>jose": ^5.10.0
+  # Firebase mengunci grpc-js ke seri 1.9 yang terkena CVE-2026-101916.
+  "@firebase/firestore>@grpc/grpc-js": ^1.14.5
+  "@google-cloud/storage>fast-xml-parser": ^5.12.0
+  "rimraf>glob": ^14.0.2
+  "@ts-morph/common>minimatch": ^11.0.1
 
 # pnpm 10 tidak menjalankan skrip install dependensi kecuali diizinkan di sini.
 onlyBuiltDependencies:

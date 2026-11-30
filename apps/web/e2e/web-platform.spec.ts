@@ -1,4 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { safeNext } from "../src/lib/safe-next";
+
+test("tujuan setelah masuk tetap di dalam Tally", () => {
+  expect(safeNext("/groups/contoh/settle?status=pending#transfer")).toBe("/groups/contoh/settle?status=pending#transfer");
+  expect(safeNext("/groups/contoh/../baru")).toBe("/groups/baru");
+  expect(safeNext("https://example.com/masuk")).toBe("/groups");
+  expect(safeNext(null)).toBe("/groups");
+});
 
 test("halaman utama merespons preferensi sistem dan mengirim CSP serta manifest", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });

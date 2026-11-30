@@ -175,9 +175,11 @@ export default function MembersPage() {
                           </DropdownMenuItem>
                           {isAdmin && !isMe && (
                             <>
-                              <DropdownMenuItem onSelect={() => createInvite(m.id, m.displayName)}>
-                                <LinkIcon /> {m.uid === null ? "Buat tautan klaim" : "Buat tautan klaim ulang"}
-                              </DropdownMenuItem>
+                              {m.role === "member" && (
+                                <DropdownMenuItem onSelect={() => createInvite(m.id, m.displayName)}>
+                                  <LinkIcon /> {m.uid === null ? "Buat tautan klaim" : "Klaim ulang akun tamu"}
+                                </DropdownMenuItem>
+                              )}
                               {m.uid !== null && (
                                 <>
                                   <DropdownMenuSeparator />

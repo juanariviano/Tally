@@ -13,10 +13,6 @@ const flag = z.enum(["true", "false"]).default("false").transform((v) => v === "
 const envSchema = z.object({
   /** JSON service account Firebase, di-base64 (satu baris). Kosong = mode emulator. */
   FIREBASE_SERVICE_ACCOUNT_BASE64: z.string().default(""),
-  /** URL publik aplikasi (tanpa garis miring di akhir), untuk tautan di notifikasi pengingat. */
-  APP_URL: z.string().default(""),
-  /** Disediakan Vercel otomatis: domain produksi project, dipakai bila APP_URL kosong. */
-  VERCEL_PROJECT_PRODUCTION_URL: z.string().default(""),
   /** Tolak permintaan tanpa token App Check yang valid. */
   ENFORCE_APP_CHECK: flag,
   /** Pembaca struk (ADR 0007, 0008). */
@@ -33,7 +29,7 @@ const envSchema = z.object({
   CRON_SECRET: z.string().default(""),
 });
 
-export type ServerEnv = z.output<typeof envSchema> & { appUrl: string };
+export type ServerEnv = z.output<typeof envSchema>;
 
 let cached: ServerEnv | null = null;
 
@@ -41,12 +37,7 @@ export function env(): ServerEnv {
   if (cached) return cached;
   // Variabel yang diset kosong diperlakukan sama dengan tidak diset (pakai default).
   const raw = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ""));
-  const parsed = envSchema.parse(raw);
-  const appUrl = (
-    parsed.APP_URL ||
-    (parsed.VERCEL_PROJECT_PRODUCTION_URL ? `https://${parsed.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")
-  ).replace(/\/+$/, "");
-  cached = { ...parsed, appUrl };
+  cached = envSchema.parse(raw);
   return cached;
 }
 
