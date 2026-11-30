@@ -2,7 +2,6 @@
 
 import { BellIcon, LogOutIcon, MailIcon, ShieldAlertIcon, ShieldCheckIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { displayNameSchema } from "@tally/core";
@@ -27,10 +26,12 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/use-auth";
+import { useOutbox } from "@/hooks/use-outbox";
 import { useTheme, type ThemePreference } from "@/hooks/use-theme";
 import { continueWithGoogle, logOut, updateUserName } from "@/lib/auth-actions";
 import { authErrorMessage } from "@/lib/firebase/auth-errors";
 import { disablePush, enablePush, pushStatus, type PushStatus } from "@/lib/messaging";
+import { isTrustedDevice, setTrustedDevice } from "@/lib/trusted-device";
 
 const PUSH_COPY: Record<PushStatus, string> = {
   enabled: "Aktif di perangkat ini.",
@@ -41,8 +42,8 @@ const PUSH_COPY: Record<PushStatus, string> = {
 };
 
 export default function AccountPage() {
-  const router = useRouter();
   const { user, refreshUser } = useAuth();
+  const { items } = useOutbox();
   const { theme, setTheme } = useTheme();
   const [name, setName] = useState(user?.displayName ?? "");
   const [busy, setBusy] = useState<string | null>(null);
@@ -51,10 +52,11 @@ export default function AccountPage() {
 
   useEffect(() => {
     pushStatus().then(setPush).catch(() => setPush("unsupported"));
-  }, []);
+  }, [user?.uid]);
 
   if (!user) return null;
   const isGuest = user.isAnonymous;
+  const hasDrafts = items.length > 0;
   const providers = user.providerData.map((p) => p.providerId);
 
   async function saveName() {
@@ -92,6 +94,27 @@ export default function AccountPage() {
     } catch {
       toast.error("Gagal mengubah notifikasi.");
     } finally {
+      setBusy(null);
+    }
+  }
+
+  function toggleTrustedDevice(trusted: boolean) {
+    try {
+      setTrustedDevice(trusted);
+      window.location.reload();
+    } catch {
+      toast.error("Pengaturan perangkat tidak bisa disimpan di peramban ini.");
+    }
+  }
+
+  async function signOutAccount() {
+    if (busy === "logout") return;
+    setBusy("logout");
+    try {
+      await logOut();
+      window.location.replace("/");
+    } catch (error) {
+      toast.error(authErrorMessage(error));
       setBusy(null);
     }
   }
@@ -158,6 +181,25 @@ export default function AccountPage() {
             </div>
           </Panel>
 
+          <Panel title="Penyimpanan offline">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="trusted-device">Perangkat tepercaya</Label>
+                <p id="trusted-device-help" className="text-sm text-muted-foreground">
+                  Simpan data grup dan draf transaksi di perangkat pribadi ini agar bisa dibuka kembali saat offline.
+                  {hasDrafts && " Sinkronkan atau hapus draf sebelum mengubah pengaturan ini."}
+                </p>
+              </div>
+              <Switch
+                id="trusted-device"
+                aria-describedby="trusted-device-help"
+                checked={isTrustedDevice()}
+                disabled={hasDrafts || busy === "logout"}
+                onCheckedChange={toggleTrustedDevice}
+              />
+            </div>
+          </Panel>
+
           <Panel title="Tampilan">
             <Segmented<ThemePreference>
               ariaLabel="Tema"
@@ -174,10 +216,10 @@ export default function AccountPage() {
           <Button
             variant="ghost"
             className="w-fit text-negative"
-            onClick={async () => {
-              if (isGuest) return setConfirmLogout(true);
-              await logOut();
-              router.replace("/");
+            disabled={busy === "logout" || busy === "push"}
+            onClick={() => {
+              if (isGuest || hasDrafts) setConfirmLogout(true);
+              else void signOutAccount();
             }}
           >
             <LogOutIcon /> Keluar
@@ -187,20 +229,17 @@ export default function AccountPage() {
         <AlertDialog open={confirmLogout} onOpenChange={setConfirmLogout}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Keluar dari akun tamu?</AlertDialogTitle>
+            <AlertDialogTitle>{isGuest ? "Keluar dari akun tamu?" : "Keluar dan hapus draf?"}</AlertDialogTitle>
               <AlertDialogDescription>
-                Akun tamu tidak bisa dibuka lagi setelah keluar. Kamu perlu tautan klaim baru dari admin untuk kembali ke grupmu.
-                Sebaiknya hubungkan ke Google dulu.
+              {isGuest && "Untuk kembali sebagai tamu, minta tautan klaim baru dari admin. Kamu juga bisa menghubungkan akun ke Google sebelum keluar."}
+              {hasDrafts && " Draf transaksi yang belum tersimpan akan dihapus dari perangkat ini."}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Batal</AlertDialogCancel>
               <AlertDialogAction
                 className="bg-destructive text-white hover:bg-destructive/90"
-                onClick={async () => {
-                  await logOut();
-                  router.replace("/");
-                }}
+                onClick={() => void signOutAccount()}
               >
                 Tetap keluar
               </AlertDialogAction>

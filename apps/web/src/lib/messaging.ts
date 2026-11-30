@@ -5,14 +5,15 @@
  * Catatan: di iOS, web push hanya berjalan bila Tally ditambahkan ke Layar Utama (PWA).
  * Token disimpan lewat callable `registerDevice` (klien tidak menulis Firestore langsung).
  */
-import { deleteToken, getMessaging, getToken, isSupported } from "firebase/messaging";
+import { getMessaging, getToken, isSupported } from "firebase/messaging";
 import { getFirebase } from "./firebase/client";
 import { useEmulators, vapidKey } from "./firebase/config";
 import { call } from "./firebase/callable";
 import { newId } from "./ids";
 
 const DEVICE_KEY = "tally-device-id";
-const ENABLED_KEY = "tally-push-enabled";
+const PUSH_CACHE = "tally-push-v1";
+const PUSH_CONSENT = "/.well-known/tally-push-consent";
 
 export type PushStatus = "enabled" | "disabled" | "denied" | "unsupported" | "unconfigured";
 
@@ -33,7 +34,10 @@ export async function pushStatus(): Promise<PushStatus> {
   if (!(await isSupported())) return "unsupported";
   if (Notification.permission === "denied") return "denied";
   try {
-    return localStorage.getItem(ENABLED_KEY) === "1" && Notification.permission === "granted" ? "enabled" : "disabled";
+    const uid = getFirebase().auth.currentUser?.uid;
+    void navigator.serviceWorker.getRegistration("/").then((worker) => worker?.update()).catch(() => {});
+    const consent = await caches.match(PUSH_CONSENT, { cacheName: PUSH_CACHE });
+    return uid && Notification.permission === "granted" && (await consent?.text()) === uid ? "enabled" : "disabled";
   } catch {
     return "disabled";
   }
@@ -48,21 +52,34 @@ export async function enablePush(): Promise<PushStatus> {
   if (status === "unconfigured" || status === "unsupported") return status;
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return permission === "denied" ? "denied" : "disabled";
-  const messaging = getMessaging(getFirebase().app);
+  const { app, auth } = getFirebase();
+  const uid = auth.currentUser?.uid;
+  if (!uid) return "disabled";
+  const messaging = getMessaging(app);
   const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: await registration() });
+  if (auth.currentUser?.uid !== uid) return "disabled";
   await call("registerDevice", { deviceId: deviceId(), token });
-  localStorage.setItem(ENABLED_KEY, "1");
+  if (auth.currentUser?.uid !== uid) return "disabled";
+  await (await caches.open(PUSH_CACHE)).put(PUSH_CONSENT, new Response(uid));
   return "enabled";
 }
 
 export async function disablePush(): Promise<PushStatus> {
-  try {
-    const messaging = getMessaging(getFirebase().app);
-    await deleteToken(messaging);
-  } catch {
-    // Token mungkin sudah tidak ada; tetap hapus pendaftarannya di server.
+  const { auth } = getFirebase();
+  const uid = auth.currentUser?.uid;
+  await Promise.allSettled([
+    window.caches?.delete(PUSH_CACHE),
+    navigator.serviceWorker?.getRegistration("/").then(async (worker) => {
+      if (!worker) return;
+      const notifications = await worker.getNotifications();
+      notifications.forEach((notification) => notification.close());
+      const subscription = await worker.pushManager.getSubscription();
+      await subscription?.unsubscribe();
+    }),
+  ]);
+  const id = localStorage.getItem(DEVICE_KEY);
+  if (id && navigator.onLine && uid && auth.currentUser?.uid === uid) {
+    await call("unregisterDevice", { deviceId: id }).catch(() => {});
   }
-  await call("unregisterDevice", { deviceId: deviceId() });
-  localStorage.removeItem(ENABLED_KEY);
   return "disabled";
 }
