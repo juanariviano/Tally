@@ -1,6 +1,6 @@
 "use client";
 
-import { BellIcon, ChevronDownIcon, LayersIcon } from "lucide-react";
+import { ChevronDownIcon, LayersIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
@@ -16,6 +16,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { useMyGroups } from "@/hooks/use-my-groups";
 import { groupIdFromPath } from "./group-nav";
+import { NotificationButton } from "./notification-button";
 
 export function WorkspaceNav() {
   const pathname = usePathname();
@@ -60,11 +61,7 @@ export function WorkspaceNav() {
           </DropdownMenu>
         )}
         <div className="ml-auto flex min-w-0 items-center gap-2">
-          <Button asChild variant="on-toolbar" size="icon-lg">
-            <Link href="/notifikasi" aria-label="Notifikasi" aria-current={pathname === "/notifikasi" ? "page" : undefined}>
-              <BellIcon aria-hidden />
-            </Link>
-          </Button>
+          <NotificationButton variant="on-toolbar" />
           <Link
             href="/akun"
             transitionTypes={["nav-tab"]}
