@@ -1,7 +1,5 @@
 "use client";
 
-import type { NotificationDoc } from "@tally/core";
-import { collection, limit, orderBy, query, type Timestamp } from "firebase/firestore";
 import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -10,19 +8,12 @@ import { EmptyState, ErrorBlock, SkeletonLine } from "@/components/feedback/stat
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTransition } from "@/components/layout/page-transition";
 import { Badge } from "@/components/ui/badge";
-import { useAuth } from "@/hooks/use-auth";
-import { useCollection } from "@/hooks/use-firestore";
+import { useNotifications } from "@/hooks/use-notifications";
 import { formatDateTime } from "@/lib/dates";
 import { call, toCallError } from "@/lib/firebase/callable";
-import { getFirebase } from "@/lib/firebase/client";
 
 export default function NotificationsPage() {
-  const { user } = useAuth();
-  const uid = user?.uid;
-  const inbox = useCollection<NotificationDoc<Timestamp>>(
-    uid ? query(collection(getFirebase().db, "users", uid, "notifications"), orderBy("createdAt", "desc"), limit(20)) : null,
-    uid ? `notifications:${uid}` : null,
-  );
+  const inbox = useNotifications();
 
   return (
     <GlobalFrame>

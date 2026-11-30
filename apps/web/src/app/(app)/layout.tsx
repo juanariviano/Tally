@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { AppShell, AppShellSkeleton } from "@/components/app/app-shell";
+import { NotificationsProvider } from "@/hooks/use-notifications";
 
 /**
  * Area aplikasi. Data grup dibaca di klien lewat listener Firestore (realtime + offline),
@@ -9,7 +10,9 @@ import { AppShell, AppShellSkeleton } from "@/components/app/app-shell";
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense fallback={<AppShellSkeleton />}>
-      <AppShell>{children}</AppShell>
+      <NotificationsProvider>
+        <AppShell>{children}</AppShell>
+      </NotificationsProvider>
     </Suspense>
   );
 }
