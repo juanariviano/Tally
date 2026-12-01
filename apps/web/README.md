@@ -51,6 +51,7 @@ apps/web/
 src/app/
 ├── (app)/                       # Area aplikasi setelah masuk
 │   ├── akun/                    # Profil, notifikasi, dan tema
+│   ├── notifikasi/              # Kotak masuk dan status sudah dibaca
 │   └── groups/                  # Daftar grup
 │       ├── page.tsx
 │       └── [groupId]/           # Ringkasan dan navigasi dalam grup
@@ -108,6 +109,7 @@ src/
 │   └── providers.tsx            # Provider aplikasi
 ├── hooks/
 │   ├── use-group.tsx            # Saldo, anggota, dan transfer grup
+│   ├── use-notifications.tsx    # Kotak masuk dan jumlah pesan belum dibaca
 │   ├── use-outbox.tsx           # Pengiriman ulang antrean transaksi
 │   └── use-transactions.ts      # Listener transaksi Firestore
 └── lib/

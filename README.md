@@ -26,16 +26,17 @@ menerima tautan undangan bisa bergabung sebagai tamu dengan mengisi nama.
 | Kebutuhan | Yang bisa kamu lakukan |
 | --- | --- |
 | Bagi tagihan | Bagi rata, bayar sendiri, bebankan ke satu orang, isi nominal per orang, atau bagi per item struk. |
-| Catat dari struk | Pindai foto dengan Qwen lewat Groq jika fitur sudah dikonfigurasi. Periksa hasilnya sebelum menyimpan transaksi. |
+| Catat dari struk | Pindai foto dengan Qwen 3.8 27B lewat Groq setelah mengatur kunci API. Periksa hasilnya sebelum menyimpan transaksi. |
 | Catat saat offline | Simpan pengeluaran di antrean lokal. Tally mengirimkannya saat koneksi kembali. |
-| Lunasi transfer | Lihat siapa yang perlu dibayar. Pembayar bisa menandai sudah transfer, lalu penerima mengonfirmasi. |
-| Pantau pengingat | Lihat pengingat transfer dan perubahan status pembayaran di **Notifikasi**. Angka di navigasi mengikuti jumlah pesan belum dibaca di kotak masuk. |
+| Lunasi transfer | Di bagian **Belum lunas**, anggota melihat transfer yang perlu dibayar atau diterima. Admin melihat semua transfer yang belum lunas. Penerima bisa mengonfirmasi setelah pembayar menandai sudah transfer. |
+| Ingatkan pembayar | Penerima atau admin bisa mengirim notifikasi Tally atau membuka draf pesan dengan **WhatsApp manual**. |
+| Cek kotak masuk | Buka **Notifikasi** untuk melihat pengingat dan perubahan status pembayaran. Angka di navigasi menghitung pesan yang belum dibaca dari 20 pesan terbaru. |
 
 ```mermaid
 flowchart LR
-    Web["Peramban · Next.js"] -->|"Baca · App Check + aturan akses"| DB[("Firestore")]
+    Web["Peramban · Next.js"] -->|"Baca sesuai aturan akses"| DB[("Firestore")]
     DB -.->|Pembaruan realtime| Web
-    Web -->|"POST /api/{fn} · App Check"| API["Next.js Route Handler · Vercel"]
+    Web -->|"POST /api/{fn}"| API["Next.js Route Handler · Vercel"]
     API --> Server["@tally/server · validasi dan otorisasi"]
     Server --> Core["@tally/core · pembagian dan saldo"]
     Server -->|Tulis transaksi dan saldo| DB
@@ -67,8 +68,7 @@ Deployment proyek memakai Firebase Spark dan Vercel Hobby.
 
 ## 🚀 Menjalankan Tally
 
-Gunakan Node.js 22 dan pnpm sesuai versi di [`package.json`](package.json). Setelah
-clone repository ini, jalankan semua perintah dari folder proyek.
+Gunakan Node.js 22 dan pnpm sesuai versi di [`package.json`](package.json). Setelah mengkloning repositori ini, jalankan semua perintah dari folder proyek.
 
 ```bash
 corepack enable pnpm
@@ -115,9 +115,7 @@ pnpm dev
 ```
 
 > [!IMPORTANT]
-> `pnpm dev` membaca dan menulis ke project Firebase yang kamu isi. Firestore
-> produksi mewajibkan token App Check dan dapat menolak pembacaan dari localhost.
-> Gunakan `pnpm dev:emulator` untuk menguji grup dan notifikasi dengan data lokal.
+> `pnpm dev` membaca dan menulis ke proyek Firebase yang kamu konfigurasi. Jika App Check diwajibkan, Firestore dapat menolak akses dari localhost. Gunakan `pnpm dev:emulator` untuk menguji grup dan notifikasi dengan data lokal.
 
 <details>
 <summary><b>Konfigurasi fitur dan App Check</b></summary>
@@ -147,9 +145,7 @@ pnpm dev
 
 ## 🔌 API
 
-Operasi aplikasi memakai `POST /api/{fn}` dengan body JSON dan token App Check
-di header `X-Firebase-AppCheck` pada produksi. Endpoint yang memerlukan login
-juga memakai token ID Firebase di header `Authorization: Bearer`.
+Operasi aplikasi memakai `POST /api/{fn}` dengan body JSON. Saat `ENFORCE_APP_CHECK=true`, API mewajibkan token di header `X-Firebase-AppCheck`. Endpoint yang memerlukan login juga memakai token ID Firebase di header `Authorization: Bearer`.
 Server mengembalikan `{ result }` saat berhasil. Jika gagal, respons berisi
 `{ error: { code, message } }` dan bisa menyertakan `details`. `previewInvite` bisa
 dipanggil sebelum login untuk menampilkan undangan.
@@ -177,9 +173,7 @@ dipanggil sebelum login untuk menampilkan undangan.
 | `pnpm test:e2e` | Tes Playwright dengan emulator, data contoh, dan aplikasi yang sedang berjalan. |
 | `pnpm audit --prod` | Cek advisori yang diketahui pada dependensi produksi. |
 
-Tes emulator dan Playwright lokal memakai Java 21. Playwright memakai Google
-Chrome untuk proyek ponsel lokal. Pasang Firefox dan WebKit untuk menjalankan
-proyek lintas browser.
+Untuk menjalankan Playwright secara lokal, jalankan emulator dengan Java 21, isi data contoh, lalu jalankan aplikasi seperti di bagian [Dengan emulator Firebase](#dengan-emulator-firebase). Playwright memakai Google Chrome untuk proyek ponsel lokal. Pasang Firefox dan WebKit sebelum menjalankan tes lintas browser.
 
 ```bash
 pnpm --filter @tally/web exec playwright install firefox webkit
@@ -195,14 +189,12 @@ Aktifkan login Google di Firebase Console. [Panduan setup Firebase](docs/SETUP-M
 
 - Aturan Firestore membatasi pembacaan data grup ke anggota. Penulisan data grup
   lewat API, sementara perubahan nama akun sendiri diizinkan oleh aturan Firestore.
-- App Check diwajibkan pada Cloud Firestore dan API Tally di produksi. Server
-  memeriksa identitas pengguna, skema permintaan, dan peran anggota sebelum menulis.
+- Untuk lingkungan produksi, wajibkan App Check di Firebase Console untuk Cloud Firestore dan set `ENFORCE_APP_CHECK=true` untuk API Tally. Server memeriksa identitas pengguna, skema permintaan, dan peran anggota sebelum menulis.
 - Token undangan punya masa berlaku, bisa dicabut, dan disimpan sebagai hash.
   Tautan klaim terikat pada keanggotaan saat dibuat dan hanya bisa dipakai sekali.
   Klaim ulang hanya untuk anggota biasa dengan akun tamu yang masih bisa diverifikasi.
-- Kotak masuk hanya dapat dibaca oleh pemilik akun. Badge menghitung pesan belum
-  dibaca dari 20 pesan terbaru. Push menampilkan pesan umum, sementara rincian
-  pembayaran tersedia di kotak masuk. Logout membersihkan draf lokal dan
+- Kotak masuk hanya dapat dibaca oleh pemilik akun. Push menampilkan pesan umum,
+  sementara rincian pembayaran tersedia di kotak masuk. Logout membersihkan draf lokal dan
   menonaktifkan push di perangkat tersebut.
 - Foto struk dikirim ke penyedia pemindaian saat diminta. Tally menyimpan rincian
   transaksi yang kamu konfirmasi.
