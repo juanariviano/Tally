@@ -4,8 +4,8 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 /*
- * Tombol Tally: bentuk pil (gaya soft), tinggi default 44px agar target sentuh ≥ 44px
- *. Umpan balik tekan memakai transform: scale (murah, compositor-only),
+ * Tinggi bawaan 44px menyediakan target sentuh minimal 44px.
+ * Umpan balik tekan memakai transform: scale selama
  * 150 ms saat preferensi gerak mengizinkan.
  */
 const buttonVariants = cva(

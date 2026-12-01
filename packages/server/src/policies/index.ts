@@ -1,5 +1,5 @@
 /**
- * SATU tempat aturan akses. Fungsi di sini murni: menerima data yang sudah
+ * Aturan akses menerima data yang sudah
  * dibaca (biasanya di dalam transaksi Firestore) dan melempar ApiError bila ditolak.
  *
  * Catatan privasi: untuk grup yang tidak ada DAN grup yang bukan milikmu, pesan dan kodenya

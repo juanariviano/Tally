@@ -65,8 +65,8 @@ Semua nominal integer rupiah. Tipe lengkap: `packages/core/src/docs.ts`.
 | `groups/{gid}/reminders/{id}` | settlementId, channel, byUid, sentAt | Log pengingat |
 | `rateLimits/{key}` | count, windowStart, expiresAt | Khusus server; satu dokumen per (aksi, uid/IP), tanpa TTL (butuh billing) |
 
-Transaksi tidak memakai field `roundId`. Putaran ditentukan oleh
-nomor urut: transaksi dengan `seq ≤ summary.settledThroughSeq` sudah masuk putaran (terkunci). Alasan:
+Putaran ditentukan oleh nomor urut. Transaksi dengan `seq ≤ summary.settledThroughSeq` sudah masuk
+putaran dan terkunci. Alasan:
 settle up cukup menulis O(jumlah anggota) dokumen, berapa pun banyaknya transaksi — lihat
 [ADR 0002](adr/0002-putaran-berbasis-seq.md).
 
@@ -185,7 +185,7 @@ relatif ke `packages/server/src/`; baris dihasilkan dari kode per 2026-10-29.
 | deleteTransaction | handlers/transactions.ts:30 | services/transactions.ts:157 (peran :163) | handlers/transactions.ts:31 | services/transactions.ts:154 |
 | Cron harian (pengingat + hapus bukti) | `CRON_SECRET` (http.ts `isCronAuthorized`) | — (sistem) | — | services/reminders.ts (recordReminder); services/proofs.ts (batch) |
 
-## 5. Perkiraan pembacaan & penulisan
+## 5. Perkiraan pembacaan dan penulisan
 
 N = jumlah anggota (maks 50), P = transfer pending. Setiap `get()` di rules = +1 baca.
 
@@ -230,8 +230,8 @@ bukti bayar: anggota lain & orang luar ditolak) — semua tercakup dan hijau.
 
 ## 7. Klien: tampilan & gerak
 
-- Token warna dan tipografi ada di `apps/web/src/app/globals.css`.
-- Data dibaca di klien (listener); server Next mengirim kerangka statis lalu Suspense.
+- Token warna, tipografi, dan animasi ada di `apps/web/src/app/globals.css`.
+- Klien membaca data lewat listener Firestore. Server Next.js mengirim kerangka statis lebih dulu.
   Validasi "instant navigation" Next 16 dibatasi ke segmen yang memintanya (`next.config.ts`) karena area
   aplikasi memang dirender di peramban.
 - Transisi halaman: React `<ViewTransition>` (`components/layout/page-transition.tsx`, CSS di

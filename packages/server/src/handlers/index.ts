@@ -2,7 +2,7 @@
  * Tabel endpoint: POST /api/<nama> → handler. `satisfies` memastikan SETIAP nama di
  * `CallableMap` (@tally/core) punya handler, dan tidak ada handler tanpa kontrak.
  *
- * Pola setiap handler:
+ * Urutan pemeriksaan setiap handler:
  *   (a) assertAuth(request)    → identitas dari token terverifikasi (http.ts)
  *   (c) parseInput(schema, …)  → validasi Zod
  *   (b)+(d) services/*         → keanggotaan & peran diperiksa di dalam runTransaction

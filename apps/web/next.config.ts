@@ -7,8 +7,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   experimental: {
     // Validasi "instant navigation" (dev) mengandaikan halaman dirender di server. Area
-    // aplikasi Tally sengaja dirender di peramban (sesi Firebase Auth + listener Firestore),
-    // jadi validasi hanya dijalankan untuk segmen yang memintanya lewat
+    // aplikasi Tally memakai sesi Firebase Auth dan listener Firestore di peramban.
+    // Validasi hanya dijalankan untuk segmen yang memintanya lewat
     // `export const instant`. Kerangka statis tetap dikirim server lebih dulu.
     instantInsights: { validationLevel: "manual-warning" },
   },

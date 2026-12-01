@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 /**
  * Keadaan kosong: bingkai dan judul tetap ada, satu kalimat penjelas, dan aksi pertama
- * diletakkan di tempat data akan muncul. Tanpa ilustrasi.
+ * diletakkan di tempat data akan muncul.
  */
 export function EmptyState({
   title,

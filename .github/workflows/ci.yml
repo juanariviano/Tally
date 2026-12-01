@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -16,6 +19,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v4
 
@@ -44,7 +49,7 @@ jobs:
       - name: Lint
         run: pnpm lint
 
-      - name: Test logika uang (Vitest + fast-check) + unit Functions
+      - name: Test logika uang dan unit server
         run: pnpm test
 
       - name: Test server API & security rules (Firebase Emulator Suite)

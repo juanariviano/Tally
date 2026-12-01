@@ -1,5 +1,5 @@
 /**
- * Tes otorisasi API. Dua pengguna, dua grup:
+ * Tes otorisasi API memakai dua grup dengan anggota dan peran yang berbeda.
  *   alice → admin grup A, bob → admin grup B, carol → anggota biasa grup A.
  */
 import { describe, expect, it } from "vitest";

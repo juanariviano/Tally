@@ -1,8 +1,7 @@
 # Panduan setup manual
 
-Langkah yang butuh akunmu sendiri (Firebase, Google AI Studio, Vercel, GitHub) dan tidak bisa dikerjakan
-dari kode. Semuanya **gratis tanpa kartu**: Firebase tetap di paket **Spark**, server API jalan di **Vercel
-Hobby** (ADR 0009). Urutkan dari atas. Perintah `firebase` dijalankan lewat `pnpm exec firebase …`.
+Panduan ini memakai project Firebase **Spark** dan aplikasi **Vercel Hobby** milikmu.
+Gunakan [Firebase Emulator Suite](../README.md#-menjalankan-tally) untuk pengembangan lokal dengan data contoh.
 
 ## 0. Laptop
 
@@ -10,21 +9,26 @@ Hobby** (ADR 0009). Urutkan dari atas. Perintah `firebase` dijalankan lewat `pnp
 2. **Java tidak wajib.** Hanya untuk emulator lokal (`pnpm emulators`, `pnpm test:emulator`,
    `pnpm test:e2e`); GitHub Actions menjalankannya otomatis. Bila perlu: Temurin 21 dari https://adoptium.net.
 
-## 1. Firebase (sudah) — yang tidak dipakai
+## 1. Firebase
 
-Jangan upgrade ke Blaze; tidak dibutuhkan. **Cloud Functions, Cloud Storage, Secret Manager, dan
-ekstensi tidak dipakai** (semuanya wajib Blaze). Penulisan data lewat `/api` di Vercel; foto bukti bayar
-disimpan kecil di Firestore dan **dihapus otomatis saat grup ditutup**.
+1. Buat project Firebase dan daftarkan aplikasi web. Salin enam nilai konfigurasi SDK ke variabel
+   `NEXT_PUBLIC_FIREBASE_*` di `apps/web/.env.local`, berdasarkan [`apps/web/.env.example`](../apps/web/.env.example).
+2. Buat database Cloud Firestore dalam mode Native. Untuk deployment di Singapura, gunakan region
+   Jakarta (`asia-southeast2`) bila sesuai dengan lokasi pengguna.
+3. Jalankan `pnpm exec firebase login`, lalu `pnpm deploy:all --project PROJECT_ID` untuk menerapkan
+   aturan akses dan indeks Firestore serta mengaktifkan login email dan tamu. Ganti `PROJECT_ID`
+   dengan ID project milikmu.
+4. Di Firebase Authentication → **Sign-in method**, aktifkan **Google** dan pilih email kontak untuk project.
 
 ## 2. Kunci service account (RAHASIA)
 
 Server di Vercel memakai Firebase Admin SDK, yang butuh kunci service account.
 
 1. Firebase Console → ⚙️ Project settings → **Service accounts** → *Firebase Admin SDK* →
-   **Generate new private key** → file `project-firebase-adminsdk-….json` terunduh.
+   **Generate new private key** untuk mengunduh file JSON.
 2. Ubah jadi satu baris base64 (di folder tempat file itu):
    ```bash
-   base64 -i project-firebase-adminsdk-*.json | tr -d '\n' | pbcopy   # tersalin ke clipboard
+   base64 < /path/to/service-account.json | tr -d '\n'
    ```
 3. Tempel ke `apps/web/.env.local` sebagai `FIREBASE_SERVICE_ACCOUNT_BASE64=…` (dan nanti ke Vercel, §5).
 4. **Hapus file JSON-nya** dari laptop setelah tersimpan. Pola nama file itu sudah di `.gitignore`,
@@ -33,39 +37,21 @@ Server di Vercel memakai Firebase Admin SDK, yang butuh kunci service account.
 Kunci ini setara akses admin penuh ke database (melewati security rules). Bila bocor: Google Cloud
 Console → IAM & Admin → Service accounts → `firebase-adminsdk-…` → Keys → hapus kunci, buat baru.
 
-## 3. Kunci API untuk scan struk (RAHASIA, opsional)
+## 3. Pindai Struk dengan Qwen lewat Groq
 
-https://aistudio.google.com → *Get API key* → *Create API key*. Bila diminta memilih project, buat
-project baru (mis. `tally-ai-free`) dan pastikan labelnya **tier gratis**. Isi `RECEIPT_AI_API_KEY` di
-`apps/web/.env.local` (dan Vercel). Kosong = tombol scan menampilkan "belum dikonfigurasi"; aplikasi
-lainnya tetap jalan. Kuota gratis Gemini kecil dan per project (ADR 0008); model utama `gemini-3.5-flash` dengan cadangan
-`gemini-3.5-flash-lite` bila sedang penuh. Ganti penyedia/model lewat `RECEIPT_AI_*` (contoh di
-`apps/web/.env.example`, ADR 0007).
+Salin pengaturan `RECEIPT_AI_*` dari [`apps/web/.env.example`](../apps/web/.env.example) dan isi
+`RECEIPT_AI_API_KEY` dengan kunci dari [GroqCloud](https://console.groq.com/keys). Mulai ulang
+`pnpm dev` setelah mengubah `apps/web/.env.local`. Untuk mengaktifkan pemindaian di Vercel,
+isi pengaturan yang sama di sana. Biarkan kunci kosong jika hanya ingin mencatat struk secara manual.
 
-### Alternatif gratis dengan Groq
-
-Qwen 3.8 27B mendukung input foto dan structured output. Buat kunci di [GroqCloud](https://console.groq.com/keys),
-lalu isi pengaturan berikut di `apps/web/.env.local` dan mulai ulang `pnpm dev`.
-
-```dotenv
-RECEIPT_AI_API_KEY=isi_dengan_kunci_groq
-RECEIPT_AI_PROVIDER=openai-compatible
-RECEIPT_AI_BASE_URL=https://api.groq.com/openai/v1
-RECEIPT_AI_MODEL=qwen/qwen3.8-27b
-RECEIPT_AI_FALLBACK_MODEL=none
-RECEIPT_AI_REASONING_EFFORT=none
-```
-
-Reader memakai satu penyedia dan satu kunci per konfigurasi. `none` pada model cadangan mencegah
-reader mengirim ID model Gemini ke Groq. Cek kuota organisasi di [GroqCloud Limits](https://console.groq.com/settings/limits).
-Batas token berlaku bersama batas request. Setiap foto Qwen memakai 2.048 token input sebelum prompt dan jawaban.
-[Batas API](https://console.groq.com/docs/rate-limits) · [Dukungan foto](https://console.groq.com/docs/vision)
+Pemindaian mengirim foto struk ke Groq. Batas pemindaian per pengguna diatur melalui `SCAN_DAILY_LIMIT`.
+Batas penggunaan dari penyedia dapat dilihat di [GroqCloud Limits](https://console.groq.com/settings/limits).
 
 ## 4. Coba lokal ke Firebase sungguhan
 
 ```bash
 openssl rand -hex 32        # salin hasilnya ke CRON_SECRET di apps/web/.env.local
-pnpm dev                    # http://localhost:3000 → project Firebase yang dikonfigurasi, API di /api
+pnpm dev                    # http://localhost:3000 → project Firebase yang dikonfigurasi
 ```
 
 Tanpa `FIREBASE_SERVICE_ACCOUNT_BASE64`, setiap aksi menulis (buat grup, catat transaksi) gagal dengan
@@ -73,12 +59,13 @@ pesan "Server belum dikonfigurasi" dan log terminal/Vercel menyebut variabel yan
 
 ## 5. Hosting di Vercel (gratis, Hobby)
 
-1. Push repo ke GitHub.
+1. Push file proyek ke GitHub. Simpan `.env.local` dan kunci service account di luar Git.
 2. https://vercel.com → *Add New → Project* → import repo → **Root Directory: `apps/web`** (Next.js dan
    workspace pnpm terdeteksi otomatis; biarkan *Build/Install Command* default). `apps/web/vercel.json`
    sudah mengatur region **`sin1`** (Singapura, dekat Firestore Jakarta) dan cron pengingat harian.
    Node.js dikunci **22.x** lewat `engines` di `apps/web/package.json` (sama dengan CI dan `.nvmrc`).
-3. *Environment Variables* (Production + Preview). Centang **Sensitive** untuk yang bertanda 🔒:
+3. Isi *Environment Variables* untuk **Production**. Untuk preview, gunakan project Firebase pengujian
+   dengan kredensial terpisah. Tandai variabel dengan 🔒 sebagai **Sensitive**.
 
    | Variabel | Isi |
    | --- | --- |
@@ -87,12 +74,12 @@ pesan "Server belum dikonfigurasi" dan log terminal/Vercel menyebut variabel yan
    | `FIREBASE_SERVICE_ACCOUNT_BASE64` 🔒 | dari §2 |
    | `RECEIPT_AI_API_KEY` 🔒 | dari §3 (boleh kosong) |
    | `CRON_SECRET` 🔒 | dari §4 (`openssl rand -hex 32`) |
-   | `RECEIPT_AI_PROVIDER`, `RECEIPT_AI_MODEL`, `RECEIPT_AI_FALLBACK_MODEL`, `SCAN_DAILY_LIMIT` | opsional, default `gemini`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `20` |
-   | `RECEIPT_AI_BASE_URL`, `RECEIPT_AI_REASONING_EFFORT` | untuk penyedia OpenAI-compatible, lihat §3 |
+   | `RECEIPT_AI_*` selain kunci API | salin dari contoh konfigurasi Qwen/Groq di §3 |
+   | `SCAN_DAILY_LIMIT` | batas pindai per pengguna per hari, default `20` |
    | `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | dari §7 |
    | `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` | dari §8 |
 
-4. Deploy. Setelah domain jadi (mis. `nama-proyek.vercel.app`): Firebase Console → **Authentication →
+4. Deploy. Setelah domain produksi tersedia, buka Firebase Console → **Authentication →
    Settings → Authorized domains → Add domain**. Tanpa ini login Google di domain Vercel ditolak
    (`auth/unauthorized-domain`). Cukup domain produksi; URL *preview* Vercel berganti tiap deploy, jadi
    login Google di preview memang tidak jalan (login email dan tamu tetap jalan).
@@ -152,11 +139,6 @@ rules, dengan Java 21), dan build web. Tidak butuh secret (emulator memakai proj
 - Coba alur lengkap dengan 2 ponsel: buat grup, undang tamu, catat, settle up, tandai lunas + bukti,
   tutup grup (bukti terhapus), pastikan riwayat tetap ada.
 - Firestore → Usage seminggu pertama; bandingkan dengan `docs/ARSITEKTUR.md` §5.
-
-## 12. (Opsional) Sentry
-
-Di `apps/web`: `npx @sentry/wizard@latest -i nextjs`. Log server sudah terstruktur (JSON per baris) dan
-terbaca di Vercel → project → **Logs**.
 
 ## Bila suatu saat pindah ke Blaze
 

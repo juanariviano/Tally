@@ -5,7 +5,7 @@
  * Pertahanan berlapis:
  *   - hanya anggota grup yang masih open; foto harus benar-benar gambar (magic bytes) ≤ 3 MB;
  *   - kuota scan per pengguna per hari (penghitung di Firestore);
- *   - kunci API di Secret Manager, tidak pernah dikirim ke klien;
+ *   - kunci API dibaca dari variabel lingkungan server;
  *   - hasil AI dibulatkan ke integer rupiah, divalidasi Zod, lalu dicek konsistensinya
  *     (item = subtotal, subtotal + pajak + service − diskon = total). Bila tidak cocok,
  *     `needsReview: true` dan pengguna wajib mengoreksi di layar sebelum menyimpan.

@@ -42,7 +42,7 @@ export const previewInviteHandler = withErrors("previewInvite", async (request):
   return previewInvite(input);
 });
 
-/** Tamu anonim boleh memanggil ini. Dibatasi per akun dan per IP. */
+/** Tamu anonim boleh memanggil ini. Permintaan dibatasi per akun dan per IP. */
 export const joinGroupHandler = withErrors("joinGroup", async (request): Promise<CallableOutput<"joinGroup">> => {
   const actor = assertAuth(request);
   const input = parseInput(joinGroupInputSchema, request.data);

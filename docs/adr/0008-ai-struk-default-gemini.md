@@ -1,7 +1,7 @@
 # ADR 0008 — Default pembaca struk kembali ke Gemini (tier gratis)
 
-**Status:** diterima (2026-10-29), diputuskan Juan · **Menggantikan:** default di ADR 0007 (reader
-OpenAI-compatible tetap dipakai sebagai pilihan)
+**Status:** diterima pada 2026-10-29, menggantikan pengaturan awal di ADR 0007.
+Contoh konfigurasi terbaru memakai Qwen lewat Groq. Gemini tetap didukung oleh server.
 
 ## Apa yang terjadi
 

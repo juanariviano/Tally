@@ -14,7 +14,7 @@ import { DURATION, EASE_OUT } from "@/lib/motion";
 type Phase = "idle" | "sending" | "waiting" | "failed" | "saved";
 
 /**
- * Status penyimpanan: menyimpan → tersimpan, atau
+ * Status penyimpanan berubah dari menyimpan menjadi tersimpan, atau
  * "menunggu sinyal" bila offline. Satu pil yang berganti isi (bukan pil baru tiap status),
  * jadi mata mengikuti objek yang sama.
  */

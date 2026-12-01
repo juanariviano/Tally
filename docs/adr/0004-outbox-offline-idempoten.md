@@ -1,6 +1,6 @@
 # ADR 0004 — Outbox offline untuk transaksi baru, aman diulang lewat `clientRequestId`
 
-**Status:** diterima
+**Status:** diterima.
 
 - Form transaksi baru menyimpan permintaan ke `localStorage` (per akun) lalu mengirimnya ke
   `addTransaction`. Gagal jaringan → tetap di antrean dan dicoba lagi saat online/tab terlihat/20 detik.

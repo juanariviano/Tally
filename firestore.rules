@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ─────────────────────────────────────────────────────────────────────────────────────
-// Security rules Firestore Tally — lapisan KEDUA setelah server API (packages/server).
+// Aturan akses Firestore untuk klien Tally.
 //
 // Prinsip:
 //  1. Klien hanya MEMBACA. Semua penulisan lewat server (Admin SDK di Vercel melewati rules).
@@ -26,8 +26,8 @@ service cloud.firestore {
         && request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.memberUids;
     }
 
-    // Bukti bayar: HANYA pembayar, penerima, atau admin grup. Dua dokumen tambahan
-    // (settlement + grup), jadi membuka satu bukti = 3 pembacaan dokumen.
+    // Pembayar, penerima, dan admin grup bisa membuka bukti bayar. Membuka satu bukti
+    // memerlukan tiga pembacaan dokumen, termasuk transfer dan grup.
     // `exists()` wajib dicek lebih dulu: di rules, `error || true` bernilai true, jadi tanpa ini
     // admin bisa membuka bukti yang transfernya tidak ada (get() gagal tertutup cek admin).
     function isProofViewer(groupId, settlementId) {

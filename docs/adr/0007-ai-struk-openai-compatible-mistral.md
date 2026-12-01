@@ -2,7 +2,7 @@
 
 **Status:** diterima (2026-10-29); **default Mistral digantikan [ADR 0008](0008-ai-struk-default-gemini.md)**
 karena paket gratis Mistral tidak lagi mengaktifkan API key. Reader OpenAI-compatible di bawah tetap
-dipakai sebagai pilihan.
+dipakai sebagai pilihan dan mendukung Groq.
 
 ## Keputusan
 
@@ -43,4 +43,4 @@ Sumber: dokumentasi Mistral dan model di SDK resmi `mistralai/client-ts` (dibuat
   "tidak terbaca" / "layanan bermasalah" dan pengguna mengisi manual. Tidak ada data AI yang tersimpan otomatis.
 - Pemindaian nyata pertama setelah deploy adalah uji integrasi sungguhan (unit test memakai `fetch` palsu).
   Bila gagal, lihat log `scanReceipt` di Cloud Logging.
-- Akurasi belum diukur. Sebelum dipakai luas, bandingkan dengan Gemini pada set foto struk nyata.
+- Akurasi perlu dievaluasi pada berbagai format struk.

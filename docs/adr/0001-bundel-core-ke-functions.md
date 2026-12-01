@@ -1,7 +1,7 @@
 # ADR 0001 — Membundel `packages/core` ke Cloud Functions dengan esbuild
 
 **Status:** digantikan [ADR 0009](0009-backend-vercel-tanpa-blaze.md) — Cloud Functions tidak dipakai lagi; `packages/server`
-di-transpilasi Next.js (`transpilePackages`), jadi tidak perlu bundel terpisah.
+ditranspilasi Next.js lewat `transpilePackages`.
 
 ## Masalah
 `functions/` memakai `@tally/core` dari workspace pnpm. Saat deploy, Firebase mengunggah folder

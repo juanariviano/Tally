@@ -62,7 +62,7 @@
   --radius-4xl: 2rem;
   --radius-card: 1.1rem;
 
-  /* Gerak: umpan balik 150–250 ms, transisi halaman ≤ 400 ms. */
+  /* Umpan balik berlangsung 150–250 ms dan transisi halaman maksimal 400 ms. */
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
   --animate-flash: flash 900ms var(--ease-out-soft);
@@ -350,7 +350,7 @@
 }
 
 /*
- * prefers-reduced-motion: bertingkat, bukan dimatikan total.
+ * Terapkan prefers-reduced-motion sesuai besarnya gerakan.
  *  - Tingkat 1 (geser/zoom besar) dibuang; tingkat 2 jadi crossfade pendek ≤ 150 ms;
  *  - tingkat 3 (opacity, warna, cincin fokus, spinner) tetap ada.
  */

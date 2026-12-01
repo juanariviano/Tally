@@ -79,7 +79,7 @@ describe("computeSplits — 4 mode + rincian struk", () => {
     expect(run).toThrowError(/Rp40\.000.*Rp50\.000/);
   });
 
-  it("rincian struk: pajak & service dibagi proporsional ke subtotal masing-masing", () => {
+  it("pajak dan biaya layanan dibagi proporsional ke subtotal masing-masing", () => {
     expect(
       computeSplits(
         {

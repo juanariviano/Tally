@@ -3,7 +3,7 @@
 /**
  * Aksi autentikasi. Prinsip penting untuk tamu (Anonymous Auth): bila pengguna sedang
  * masuk sebagai tamu, akun Google/email DIHUBUNGKAN (link) ke akun tamu itu — uid tetap
- * sama, jadi keanggotaan grupnya tidak hilang.
+ * sama, sehingga keanggotaan grup tetap terhubung.
  */
 import {
   createUserWithEmailAndPassword,

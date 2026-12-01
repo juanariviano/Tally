@@ -10,7 +10,7 @@ import { OutboxProvider } from "@/hooks/use-outbox";
 /**
  * MotionConfig reducedMotion="user": bila pengguna mengaktifkan "kurangi gerakan" di OS,
  * Motion mematikan animasi transform/layout tetapi tetap menjalankan opacity — sesuai
- * prinsip "kurangi, jangan hilangkan makna".
+ * preferensi gerak perangkat.
  */
 export function Providers({ children }: { children: ReactNode }) {
   return (

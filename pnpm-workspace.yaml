@@ -23,6 +23,8 @@ overrides:
   "@google-cloud/storage>fast-xml-parser": ^5.12.0
   "rimraf>glob": ^14.0.2
   "@ts-morph/common>minimatch": ^11.0.1
+  # Shadcn memakai cross-spawn lewat execa. Versi 7.1.0 memperbaiki GHSA-ghv9-86vm-4v8m.
+  "cross-spawn@>=7.0.0 <7.1.0": ^7.1.0
 
 # pnpm 10 tidak menjalankan skrip install dependensi kecuali diizinkan di sini.
 onlyBuiltDependencies:

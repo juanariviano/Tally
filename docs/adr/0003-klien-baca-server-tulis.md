@@ -2,7 +2,7 @@
 
 **Status:** diterima; sejak [ADR 0009](0009-backend-vercel-tanpa-blaze.md) "callable" = endpoint `POST /api/<nama>` di Vercel
 (identitas dari token ID yang diverifikasi `verifyIdToken`), dan bukti bayar dibuka dari Firestore
-(`settlementProofs`, dijaga firestore.rules), bukan Storage.
+(`settlementProofs`, dijaga `firestore.rules`).
 
 - Klien membaca Firestore langsung (realtime + cache offline) dengan query yang selalu dibatasi grup + `limit`.
 - Semua penulisan data grup lewat Cloud Functions callable: identitas dari `request.auth`, validasi Zod,

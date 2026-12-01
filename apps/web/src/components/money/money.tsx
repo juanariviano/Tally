@@ -35,8 +35,7 @@ export function Money({
 }
 
 /**
- * Nominal yang bisa berubah secara realtime (saldo). Angka tidak
- * "berlari"; nilai akhir langsung tampil jelas, lalu perubahan dijelaskan dengan
+ * Saldo menampilkan nilai akhir secara langsung. Perubahan ditunjukkan dengan
  * sorotan singkat dan chip selisih ("+Rp50.000") yang memudar.
  */
 export function MoneyChange({

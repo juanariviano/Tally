@@ -12,6 +12,7 @@ next-env.d.ts
 
 # Firebase
 .firebase/
+.firebaserc
 .emulator-data/
 firebase-debug.log*
 firestore-debug.log*
@@ -20,15 +21,22 @@ ui-debug.log*
 database-debug.log*
 pubsub-debug.log*
 
-# Rahasia & lingkungan lokal (JANGAN di-commit)
+# Kredensial dan konfigurasi lokal
 .env
 .env.*
 !.env.example
 !**/.env.example
 *.pem
+*.key
+*.p12
+*.pfx
+*.jks
 service-account*.json
 *firebase-adminsdk*.json
 **/serviceAccount*.json
+application_default_credentials.json
+.npmrc.local
+.vercel/
 
 # Test & laporan
 coverage/
@@ -37,17 +45,28 @@ test-results/
 blob-report/
 .vitest-cache/
 
-# Agent, instruksi lokal, dan artefak skill
+# Konfigurasi dan catatan kerja lokal
 .agents/
+.aider*
 .claude/
+.claude.json*
 .codex/
 .cursor/
+.cursorrules
 .gemini/
+.kiro/
 .taste-skill/
 AGENTS.md
+!/apps/web/AGENTS.md
 CLAUDE.md
+CLAUDE.local.md
 GEMINI.md
 skills-lock.json
+/design-system/
+/.github/copilot-instructions.md
+/.github/agents/
+/.github/instructions/
+/.github/prompts/
 
 # OS / editor
 .DS_Store

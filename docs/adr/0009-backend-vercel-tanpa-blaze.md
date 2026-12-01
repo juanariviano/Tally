@@ -1,7 +1,7 @@
 # ADR 0009 — Backend di Vercel (Route Handler + Admin SDK), Firebase tetap paket Spark
 
 **Status:** diterima (2026-10-29), diputuskan Juan · **Menggantikan:** ADR 0001 (bundel core ke Functions),
-sebagian ADR 0003 dan 0006
+sebagian ADR 0003 dan 0006.
 
 ## Masalah
 

@@ -26,7 +26,7 @@ menerima tautan undangan bisa bergabung sebagai tamu dengan mengisi nama.
 | Kebutuhan | Yang bisa kamu lakukan |
 | --- | --- |
 | Bagi tagihan | Bagi rata, bayar sendiri, bebankan ke satu orang, isi nominal per orang, atau bagi per item struk. |
-| Catat dari struk | Pindai foto jika penyedia pemindaian sudah dikonfigurasi. Periksa hasilnya sebelum menyimpan transaksi. |
+| Catat dari struk | Pindai foto dengan Qwen lewat Groq jika fitur sudah dikonfigurasi. Periksa hasilnya sebelum menyimpan transaksi. |
 | Catat saat offline | Simpan pengeluaran di antrean lokal. Tally mengirimkannya saat koneksi kembali. |
 | Lunasi transfer | Lihat siapa yang perlu dibayar. Pembayar bisa menandai sudah transfer, lalu penerima mengonfirmasi. |
 | Pantau pengingat | Lihat pengingat transfer dan perubahan status pembayaran di **Notifikasi**. Angka di navigasi mengikuti jumlah pesan belum dibaca di kotak masuk. |
@@ -67,12 +67,10 @@ Deployment proyek memakai Firebase Spark dan Vercel Hobby.
 
 ## 🚀 Menjalankan Tally
 
-Gunakan Node.js 22 dan pnpm sesuai versi di [`package.json`](package.json). Jalankan
-semua perintah dari akar repositori.
+Gunakan Node.js 22 dan pnpm sesuai versi di [`package.json`](package.json). Setelah
+clone repository ini, jalankan semua perintah dari folder proyek.
 
 ```bash
-git clone https://github.com/juanariviano/Tally.git
-cd Tally
 corepack enable pnpm
 pnpm install --frozen-lockfile
 ```
@@ -188,10 +186,9 @@ pnpm --filter @tally/web exec playwright install firefox webkit
 pnpm test:e2e
 ```
 
-`pnpm deploy:rules` menerapkan aturan akses dan indeks Firestore. `pnpm deploy:all`
-juga menerapkan konfigurasi Firebase Auth. Kedua perintah memakai project Firebase
-aktif. Untuk menerbitkan aturan Firestore saja ke project tertentu, gunakan
-`pnpm exec firebase deploy --only firestore:rules --project PROJECT_ID`.
+`pnpm deploy:rules --project PROJECT_ID` menerapkan aturan akses dan indeks Firestore.
+`pnpm deploy:all --project PROJECT_ID` juga mengaktifkan login email dan tamu.
+Aktifkan login Google di Firebase Console. [Panduan setup Firebase](docs/SETUP-MANUAL.md#1-firebase)
 [Konfigurasi CI](.github/workflows/ci.yml) · [Konfigurasi Playwright](apps/web/playwright.config.ts)
 
 ## 🔒 Akses dan penyimpanan data

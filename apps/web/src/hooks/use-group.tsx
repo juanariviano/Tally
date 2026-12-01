@@ -6,7 +6,7 @@
  *
  * Perkiraan pembacaan saat membuka grup: 1 (grup) + N (anggota, maks 50) + 1 (summary)
  * + P (transfer pending) — ditambah 1 get() oleh security rules per listener subkoleksi.
- * Saldo TIDAK dihitung dari semua transaksi; cukup 1 dokumen summary.
+ * Saldo dibaca dari satu dokumen summary.
  */
 import { collection, doc, limit, orderBy, query, where, type Timestamp } from "firebase/firestore";
 import { useParams } from "next/navigation";

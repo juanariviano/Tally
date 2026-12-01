@@ -1,5 +1,5 @@
 /**
- * Test security rules Firestore. Dua pengguna, dua grup:
+ * Tes aturan akses Firestore memakai dua pengguna dan dua grup.
  *   alice → anggota grup A, bob → anggota grup B. Data disiapkan dengan rules dimatikan
  *   (seperti yang dilakukan server lewat Admin SDK).
  */

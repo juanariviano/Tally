@@ -1,4 +1,4 @@
-/** Satu tempat untuk semua path Firestore. */
+/** Referensi koleksi dan dokumen Firestore. */
 import { db } from "./admin";
 
 export const groupRef = (groupId: string) => db().collection("groups").doc(groupId);
