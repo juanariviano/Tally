@@ -1,11 +1,11 @@
 <div align="center">
 
-<img src="apps/web/src/app/icon.svg" alt="Logo Tally" width="88" height="88">
+<img src="apps/web/src/app/icon.svg" alt="Tally logo" width="88" height="88">
 
 # Tally
 
-**Catat pengeluaran grup dan lihat siapa perlu membayar siapa.**<br>
-Untuk teman kos, teman perjalanan, dan siapa pun yang berbagi tagihan.
+**Track group expenses and see who needs to pay whom.**<br>
+For roommates, travel companions, and anyone who shares bills.
 
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-171717?logo=nextdotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
@@ -13,258 +13,271 @@ Untuk teman kos, teman perjalanan, dan siapa pun yang berbagi tagihan.
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS-4-087EA4?logo=tailwindcss&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-workspace-225A47?logo=pnpm&logoColor=white)
 
-[Cara kerja](#-cara-kerja) · [Mulai](#-menjalankan-tally) · [Data contoh](#-coba-dengan-data-contoh) · [API](#-api) · [Pengujian](#-pengujian) · [Keamanan](#-akses-dan-penyimpanan-data) · [Struktur repo](#-struktur-repositori)
+[How it works](#-how-it-works) · [Get started](#-run-tally) · [Sample data](#-try-tally-with-sample-data) · [API](#-api) · [Testing](#-testing) · [Security](#-data-access-and-storage) · [Repository layout](#-repository-layout)
 
 </div>
 
-## 🧭 Cara kerja
+## 🧭 How it works
 
-Catat siapa yang membayar dan siapa yang ikut menanggung. Tally memperbarui saldo
-anggota dan menyusun daftar transfer saat admin memulai pelunasan. Teman yang
-menerima tautan undangan bisa bergabung sebagai tamu dengan mengisi nama.
+Record who paid and who shares the expense. Tally updates each member's balance
+and calculates the transfers when an admin starts a settlement. Anyone with an
+invite link can join as a guest by entering their name.
 
-| Kebutuhan | Yang bisa kamu lakukan |
+| Task | What you can do |
 | --- | --- |
-| Bagi tagihan | Bagi rata, bayar sendiri, bebankan ke satu orang, isi nominal per orang, atau bagi per item struk. |
-| Catat dari struk | Pindai foto dengan Qwen 3.8 27B lewat Groq setelah mengatur kunci API. Periksa hasilnya sebelum menyimpan transaksi. |
-| Catat saat offline | Simpan pengeluaran di antrean lokal. Tally mengirimkannya saat koneksi kembali. |
-| Lunasi transfer | Di bagian **Belum lunas**, anggota melihat transfer yang perlu dibayar atau diterima. Admin melihat semua transfer yang belum lunas. Penerima bisa mengonfirmasi setelah pembayar menandai sudah transfer. |
-| Ingatkan pembayar | Penerima atau admin bisa mengirim notifikasi Tally atau membuka draf pesan dengan **WhatsApp manual**. |
-| Cek kotak masuk | Buka **Notifikasi** untuk melihat pengingat dan perubahan status pembayaran. Angka di navigasi menghitung pesan yang belum dibaca dari 20 pesan terbaru. |
+| Split a bill | Split evenly, pay for yourself, charge the full amount to one person, enter custom amounts, or split by receipt item. |
+| Record an expense from a receipt | Scan a receipt photo with Qwen 3.8 27B through Groq after setting up an API key. Review the results before saving the expense. |
+| Record expenses offline | Save expenses to a local queue. Tally submits them when your connection returns. |
+| Settle up | Under **Belum lunas** (Pending), members see the transfers they need to send or receive. Admins see every pending transfer. Recipients can confirm a transfer after the payer marks it as sent. |
+| Remind a payer | Recipients and admins can send a Tally notification or open a draft message via **WhatsApp manual** (Manual WhatsApp reminder). |
+| Check your inbox | Open **Notifikasi** (Notifications) to see reminders and payment status updates. The navigation badge counts unread messages among the 20 most recent. |
 
 ```mermaid
 flowchart LR
-    Web["Peramban · Next.js"] -->|"Baca sesuai aturan akses"| DB[("Firestore")]
-    DB -.->|Pembaruan realtime| Web
+    Web["Browser · Next.js"] -->|"Read according to access rules"| DB[("Firestore")]
+    DB -.->|Real-time updates| Web
     Web -->|"POST /api/{fn}"| API["Next.js Route Handler · Vercel"]
-    API --> Server["@tally/server · validasi dan otorisasi"]
-    Server --> Core["@tally/core · pembagian dan saldo"]
-    Server -->|Tulis transaksi dan saldo| DB
+    API --> Server["@tally/server · validation and authorization"]
+    Server --> Core["@tally/core · splits and balances"]
+    Server -->|Write expenses and balances| DB
 ```
 
-Tally memakai Firebase Auth dan Firestore. Server memperbarui transaksi dan saldo
-ringkas dalam satu transaksi Firestore. Peramban menerima perubahan lewat listener
-dan menyimpan data sesi di memori untuk penggunaan offline. Untuk menyimpan data dan
-draf antar sesi di perangkat pribadi, aktifkan **Akun → Perangkat tepercaya**.
-Deployment proyek memakai Firebase Spark dan Vercel Hobby.
-[Arsitektur Tally](docs/ARSITEKTUR.md) · [Keputusan hosting](docs/adr/0009-backend-vercel-tanpa-blaze.md)
+Tally uses Firebase Auth and Firestore. The server updates expenses and balance
+summaries in a single Firestore transaction. The browser receives updates through
+listeners and keeps session data in memory for offline use. To keep data and drafts
+across sessions on a personal device, turn on **Akun → Perangkat tepercaya**
+(Account → Trusted device). Tally runs on Firebase Spark and Vercel Hobby.
+[Tally architecture](docs/ARSITEKTUR.md) · [Hosting decision](docs/adr/0009-backend-vercel-tanpa-blaze.md)
 
 <details>
-<summary><b>Aturan pembagian dan pelunasan</b></summary>
+<summary><b>Splitting and settlement rules</b></summary>
 
-- Tally menyimpan semua nominal sebagai bilangan bulat rupiah.
-- Metode sisa terbesar menjaga jumlah bagian sama dengan total. Urutan bergabung
-  menentukan siapa yang mendapat sisa jika bobotnya sama. Rp100.000 dibagi tiga
-  menjadi Rp33.334, Rp33.333, dan Rp33.333.
-- Pajak, biaya layanan, dan diskon struk mengikuti proporsi subtotal tiap anggota.
-- Pelunasan memasangkan anggota yang paling banyak berutang dengan anggota yang
-  paling banyak berhak menerima. Untuk `n` anggota, algoritme greedy menghasilkan
-  paling banyak `n − 1` transfer. Mencari jumlah transfer minimum secara global
-  merupakan masalah NP-hard.
+- Tally stores all amounts as whole Indonesian rupiah.
+- The largest remainder method ensures that the shares add up to the total.
+  When weights are equal, members receive the leftover rupiah in the order they
+  joined. Splitting Rp100,000 three ways yields Rp33,334, Rp33,333, and Rp33,333.
+- Tally allocates receipt taxes, service charges, and discounts in proportion to
+  each member's subtotal.
+- The settlement algorithm matches the member who owes the most with the member
+  who is owed the most. For `n` members, this greedy algorithm generates at most
+  `n − 1` transfers. Finding the global minimum number of transfers is NP-hard.
 
-[Implementasi pembagian](packages/core/src/split.ts) · [Implementasi pelunasan](packages/core/src/settle.ts)
+[Split implementation](packages/core/src/split.ts) · [Settlement implementation](packages/core/src/settle.ts)
 
 </details>
 
-## 🚀 Menjalankan Tally
+## 🚀 Run Tally
 
-Gunakan Node.js 22 dan pnpm sesuai versi di [`package.json`](package.json). Setelah mengkloning repositori ini, jalankan semua perintah dari folder proyek.
+Use Node.js 22 and the pnpm version specified in [`package.json`](package.json).
+After cloning the repository, run all commands from the repository root.
 
 ```bash
 corepack enable pnpm
 pnpm install --frozen-lockfile
 ```
 
-### Dengan emulator Firebase
+### With the Firebase emulators
 
-Gunakan mode ini untuk pengembangan dan pengujian di localhost. Firebase Emulator
-memakai project lokal `demo-tally` dan memerlukan Java 21.
+Use this mode for local development and testing. The Firebase Emulator Suite uses
+the local project ID `demo-tally` and requires Java 21.
 
-1. Jalankan Auth dan Firestore Emulator di terminal pertama.
+1. Start the Auth and Firestore emulators in one terminal.
 
    ```bash
    pnpm emulators
    ```
 
-2. Setelah emulator siap, isi data contoh dari terminal lain.
+2. Once the emulators are ready, load the sample data from another terminal.
 
    ```bash
    pnpm seed
    ```
 
-3. Jalankan aplikasi, lalu buka [localhost:3000](http://localhost:3000).
+3. Start the app, then open [localhost:3000](http://localhost:3000).
 
    ```bash
    pnpm dev:emulator
    ```
 
-### Dengan project Firebase sendiri
+### With your own Firebase project
 
-Jika `apps/web/.env.local` belum ada, buat dari contoh konfigurasi.
+If `apps/web/.env.local` is missing, create it from the example configuration.
 
 ```bash
 cp apps/web/.env.example apps/web/.env.local
 ```
 
-Isi variabel Firebase dan kunci service account di file itu, lalu jalankan aplikasi.
-Panduan setup menjelaskan cara mendapatkan nilainya dan menyiapkan deploy ke Vercel.
-[Panduan setup manual](docs/SETUP-MANUAL.md)
+Set the Firebase environment variables and service account credentials in that
+file, then start the app. The setup guide explains where to find these values
+and how to prepare a Vercel deployment.
+[Manual setup guide](docs/SETUP-MANUAL.md)
 
 ```bash
 pnpm dev
 ```
 
 > [!IMPORTANT]
-> `pnpm dev` membaca dan menulis ke proyek Firebase yang kamu konfigurasi. Jika App Check diwajibkan, Firestore dapat menolak akses dari localhost. Gunakan `pnpm dev:emulator` untuk menguji grup dan notifikasi dengan data lokal.
+> `pnpm dev` reads and writes data in the Firebase project you configure. If you enforce App Check, Firestore may reject requests from localhost. Use `pnpm dev:emulator` to test groups and notifications with local data.
 
 <details>
-<summary><b>Konfigurasi fitur dan App Check</b></summary>
+<summary><b>Feature configuration and App Check</b></summary>
 
-| Variabel | Kegunaan |
+| Variable | Purpose |
 | --- | --- |
-| `RECEIPT_AI_*` | Penyedia, model, dan kunci API untuk memindai struk. |
-| `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | Notifikasi push melalui Firebase Cloud Messaging (FCM). |
-| `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` | Site key reCAPTCHA Enterprise yang terdaftar di Firebase App Check untuk domain produksi. |
-| `ENFORCE_APP_CHECK` | Set `true` di Vercel Production untuk mewajibkan token App Check pada API. Pengaturan Cloud Firestore ada di Firebase Console. |
-| `CRON_SECRET` | Autentikasi job pengingat di Vercel. |
+| `RECEIPT_AI_*` | Configures the receipt scanning provider, model, and API key. |
+| `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | Enables push notifications through Firebase Cloud Messaging (FCM). |
+| `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` | Sets the reCAPTCHA Enterprise site key registered with Firebase App Check for the production domain. |
+| `ENFORCE_APP_CHECK` | Set to `true` in the Vercel Production environment to require App Check tokens for the API. Configure Cloud Firestore separately in the Firebase Console. |
+| `CRON_SECRET` | Authenticates the scheduled reminder job on Vercel. |
 
-[Lihat semua variabel di .env.example](apps/web/.env.example)
+[See all variables in .env.example](apps/web/.env.example)
 
 </details>
 
-## 🧪 Coba dengan data contoh
+## 🧪 Try Tally with sample data
 
-1. Masuk dengan email `juan@contoh.id` dan kata sandi `tally123` di emulator.
-2. Buka **Liburan Bali 2026**, pilih **Catat**, lalu ketik `Es kelapa 60rb` sebagai judul.
-   Tally membaca `60rb` sebagai Rp60.000 dan mengisi nominalnya.
-3. Simpan pengeluaran dan lihat perubahannya di **Ringkasan**.
-4. Buka **Pelunasan** untuk melihat transfer yang menunggu konfirmasi. Buka
-   **Anggota** untuk membuat tautan undangan.
-5. Buka **Notifikasi** dan pilih pesan yang belum dibaca untuk melihat angka di
-   navigasi berkurang.
+1. Sign in to the app connected to the emulator with the email `juan@contoh.id`
+   and the password `tally123`.
+2. Open **Liburan Bali 2026**, select **Catat** (Record), and enter
+   `Es kelapa 60rb` as the title. Tally reads `60rb` as Rp60,000 and fills in the amount.
+3. Save the expense and see how it affects balances in **Ringkasan** (Summary).
+4. Open **Pelunasan** (Settlement) to see transfers awaiting confirmation.
+   Open **Anggota** (Members) to create an invite link.
+5. Open **Notifikasi** (Notifications) and select an unread message to see the
+   navigation badge count decrease.
 
 ## 🔌 API
 
-Operasi aplikasi memakai `POST /api/{fn}` dengan body JSON. Saat `ENFORCE_APP_CHECK=true`, API mewajibkan token di header `X-Firebase-AppCheck`. Endpoint yang memerlukan login juga memakai token ID Firebase di header `Authorization: Bearer`.
-Server mengembalikan `{ result }` saat berhasil. Jika gagal, respons berisi
-`{ error: { code, message } }` dan bisa menyertakan `details`. `previewInvite` bisa
-dipanggil sebelum login untuk menampilkan undangan.
+App operations use `POST /api/{fn}` with a JSON body. When
+`ENFORCE_APP_CHECK=true`, the API requires a token in the `X-Firebase-AppCheck`
+header. Endpoints that require sign-in also take a Firebase ID token in the
+`Authorization: Bearer` header.
 
-| Operasi | Contoh endpoint |
+The server returns `{ result }` on success. On failure, it returns
+`{ error: { code, message } }` and may include `details`. Call `previewInvite`
+before signing in to display the invitation.
+
+| Operation | Example endpoints |
 | --- | --- |
-| Grup dan anggota | `createGroup`, `addMember`, `closeGroup`, `deleteGroup` |
-| Undangan | `createInvite`, `previewInvite`, `joinGroup` |
-| Transaksi dan struk | `addTransaction`, `updateTransaction`, `deleteTransaction`, `scanReceipt` |
-| Pelunasan | `settleUp`, `markSettlementPaid`, `confirmSettlement`, `rejectSettlement` |
-| Notifikasi dan pengingat manual | `markNotificationRead`, `sendSettlementReminder` |
-| Pengingat terjadwal | `GET /api/cron/reminders` dengan `CRON_SECRET` |
+| Groups and members | `createGroup`, `addMember`, `closeGroup`, `deleteGroup` |
+| Invitations | `createInvite`, `previewInvite`, `joinGroup` |
+| Expenses and receipts | `addTransaction`, `updateTransaction`, `deleteTransaction`, `scanReceipt` |
+| Settlements | `settleUp`, `markSettlementPaid`, `confirmSettlement`, `rejectSettlement` |
+| Notifications and manual reminders | `markNotificationRead`, `sendSettlementReminder` |
+| Scheduled reminders | `GET /api/cron/reminders` with `CRON_SECRET` |
 
-[Daftar handler](packages/server/src/handlers/index.ts) · [Tipe input dan output](packages/core/src/api.ts)
+[Handler list](packages/server/src/handlers/index.ts) · [Input and output types](packages/core/src/api.ts)
 
-## ✅ Pengujian
+## ✅ Testing
 
-| Perintah | Yang dijalankan |
+| Command | What it runs |
 | --- | --- |
-| `pnpm check:quick` | Typecheck, lint, dan tes unit. |
-| `pnpm test` | Tes logika uang, property test, dan tes unit server dengan Vitest dan fast-check. |
-| `pnpm test:emulator` | Tes integrasi server dan aturan akses Firestore di emulator. |
-| `pnpm check` | Pemeriksaan cepat dan pengujian emulator. |
-| `pnpm build` | Build produksi Next.js. |
-| `pnpm test:e2e` | Tes Playwright dengan emulator, data contoh, dan aplikasi yang sedang berjalan. |
-| `pnpm audit --prod` | Cek advisori yang diketahui pada dependensi produksi. |
+| `pnpm check:quick` | Type checking, linting, and unit tests. |
+| `pnpm test` | Money logic tests, property-based tests, and server unit tests with Vitest and fast-check. |
+| `pnpm test:emulator` | Server integration tests and Firestore security rules tests against the emulators. |
+| `pnpm check` | Quick checks and emulator tests. |
+| `pnpm build` | Next.js production build. |
+| `pnpm test:e2e` | Playwright tests with the emulators, sample data, and a running app. |
+| `pnpm audit --prod` | Checks production dependencies for known security advisories. |
 
-Untuk menjalankan Playwright secara lokal, jalankan emulator dengan Java 21, isi data contoh, lalu jalankan aplikasi seperti di bagian [Dengan emulator Firebase](#dengan-emulator-firebase). Playwright memakai Google Chrome untuk proyek ponsel lokal. Pasang Firefox dan WebKit sebelum menjalankan tes lintas browser.
+To run Playwright locally, start the emulators with Java 21, load the sample data,
+and start the app as described in [With the Firebase emulators](#with-the-firebase-emulators).
+Playwright uses Google Chrome for the local mobile project. Install Firefox and
+WebKit before running cross-browser tests.
 
 ```bash
 pnpm --filter @tally/web exec playwright install firefox webkit
 pnpm test:e2e
 ```
 
-`pnpm deploy:rules --project PROJECT_ID` menerapkan aturan akses dan indeks Firestore.
-`pnpm deploy:all --project PROJECT_ID` juga mengaktifkan login email dan tamu.
-Aktifkan login Google di Firebase Console. [Panduan setup Firebase](docs/SETUP-MANUAL.md#1-firebase)
-[Konfigurasi CI](.github/workflows/ci.yml) · [Konfigurasi Playwright](apps/web/playwright.config.ts)
+`pnpm deploy:rules --project PROJECT_ID` deploys Firestore security rules and indexes.
+`pnpm deploy:all --project PROJECT_ID` also enables email and anonymous sign-in.
+Enable Google sign-in in the Firebase Console. [Firebase setup guide](docs/SETUP-MANUAL.md#1-firebase)
 
-## 🔒 Akses dan penyimpanan data
+[CI configuration](.github/workflows/ci.yml) · [Playwright configuration](apps/web/playwright.config.ts)
 
-- Aturan Firestore membatasi pembacaan data grup ke anggota. Penulisan data grup
-  lewat API, sementara perubahan nama akun sendiri diizinkan oleh aturan Firestore.
-- Untuk lingkungan produksi, wajibkan App Check di Firebase Console untuk Cloud Firestore dan set `ENFORCE_APP_CHECK=true` untuk API Tally. Server memeriksa identitas pengguna, skema permintaan, dan peran anggota sebelum menulis.
-- Token undangan punya masa berlaku, bisa dicabut, dan disimpan sebagai hash.
-  Tautan klaim terikat pada keanggotaan saat dibuat dan hanya bisa dipakai sekali.
-  Klaim ulang hanya untuk anggota biasa dengan akun tamu yang masih bisa diverifikasi.
-- Kotak masuk hanya dapat dibaca oleh pemilik akun. Push menampilkan pesan umum,
-  sementara rincian pembayaran tersedia di kotak masuk. Logout membersihkan draf lokal dan
-  menonaktifkan push di perangkat tersebut.
-- Foto struk dikirim ke penyedia pemindaian saat diminta. Tally menyimpan rincian
-  transaksi yang kamu konfirmasi.
-- Pembayar, penerima, dan admin bisa membuka foto bukti bayar hingga 700 KB dari
-  server. Foto tidak masuk cache persisten dan dihapus saat grup ditutup. Admin
-  dapat menghapus grup yang sudah ditutup beserta riwayatnya.
-- Simpan kunci service account, kunci pemindaian, dan `CRON_SECRET` di variabel
-  lingkungan server. [Aturan akses Firestore](firestore.rules) · [Detail keamanan](docs/ARSITEKTUR.md)
+## 🔒 Data access and storage
 
-## 🗂️ Struktur repositori
+- Firestore rules limit reads of group data to group members. Group writes go
+  through the API. Firestore rules let users change their own display names directly.
+- In production, enforce App Check for Cloud Firestore in the Firebase Console
+  and set `ENFORCE_APP_CHECK=true` for the Tally API. The server checks the user's
+  identity, the request schema, and the user's role before writing.
+- Invite tokens expire, can be revoked, and are stored as hashes. Claim links are
+  tied to a membership when created and can only be used once. Only regular
+  members with a guest account that can still be verified can reclaim a membership.
+- Only account owners can read their inboxes. Push notifications show a generic
+  message. Payment details are available in the inbox. Signing out clears local
+  drafts and disables push notifications on that device.
+- Tally sends receipt photos to the scanning provider when you request a scan.
+  It stores the expense details you confirm.
+- Payers, recipients, and admins can view payment proof photos up to 700 KB from
+  the server. Tally excludes these photos from the persistent cache and deletes
+  them when the group closes. Admins can delete closed groups and their history.
+- Store service account keys, receipt scanning API keys, and `CRON_SECRET` in
+  server environment variables. [Firestore security rules](firestore.rules) · [Security details](docs/ARSITEKTUR.md)
+
+## 🗂️ Repository layout
 
 ```text
 Tally/
 ├── .github/
 │   └── workflows/
-│       └── ci.yml              # Pemeriksaan dan build di GitHub Actions
+│       └── ci.yml              # GitHub Actions checks and build
 ├── apps/
-│   └── web/                    # Aplikasi Next.js dan tes Playwright
+│   └── web/                    # Next.js app and Playwright tests
 ├── docs/
-│   ├── adr/                    # Catatan keputusan arsitektur
+│   ├── adr/                    # Architecture decision records
 │   ├── ARSITEKTUR.md
 │   ├── KEPUTUSAN.md
 │   └── SETUP-MANUAL.md
 ├── packages/
-│   ├── core/                   # Logika uang dan kontrak API
-│   └── server/                 # API, autentikasi, dan layanan Firestore
+│   ├── core/                   # Money logic and API contracts
+│   └── server/                 # API, authentication, and Firestore services
 ├── tests/
-│   └── rules/                  # Tes aturan akses Firestore
+│   └── rules/                  # Firestore security rules tests
 ├── .editorconfig
 ├── .gitignore
-├── .nvmrc                      # Versi Node.js
+├── .nvmrc                      # Node.js version
 ├── README.md
-├── firebase.json               # Konfigurasi Firebase dan emulator
+├── firebase.json               # Firebase and emulator configuration
 ├── firestore.indexes.json
 ├── firestore.rules
-├── package.json                # Perintah workspace
+├── package.json                # Workspace scripts
 ├── pnpm-lock.yaml
 ├── pnpm-workspace.yaml
 └── tsconfig.base.json
 ```
 
-[Pohon rute, komponen, dan utilitas web](apps/web/README.md#-struktur-aplikasi)
+[Web app routes, components, and utilities](apps/web/README.md#-app-layout)
 
 <details>
-<summary><b>Paket inti, server, dan tes Firestore</b></summary>
+<summary><b>Core and server packages and Firestore tests</b></summary>
 
 ```text
 packages/
 ├── core/
 │   └── src/
-│       ├── testing/            # Generator data untuk property test
-│       ├── api.ts              # Kontrak endpoint
-│       ├── balances.ts         # Saldo bersih anggota
-│       ├── ledger.ts           # Perubahan saldo ringkas dan urutan transaksi
-│       ├── money.ts            # Aritmetika bilangan bulat rupiah
-│       ├── schemas.ts          # Skema validasi bersama
-│       ├── settle.ts           # Penyusunan transfer
-│       └── split.ts            # Pembagian beban
+│       ├── testing/            # Data generators for property-based tests
+│       ├── api.ts              # Endpoint contracts
+│       ├── balances.ts         # Net balances by member
+│       ├── ledger.ts           # Balance summary updates and transaction order
+│       ├── money.ts            # Integer arithmetic for rupiah amounts
+│       ├── schemas.ts          # Shared validation schemas
+│       ├── settle.ts           # Settlement transfer calculation
+│       └── split.ts            # Expense splitting
 └── server/
     ├── scripts/
-    │   └── seed.ts             # Akun dan grup contoh untuk emulator
+    │   └── seed.ts             # Sample accounts and groups for the emulators
     ├── src/
-    │   ├── ai/                 # Penyedia dan validasi pemindaian struk
-    │   ├── handlers/           # Pemetaan endpoint dan validasi permintaan
-    │   ├── lib/                # Firebase Admin SDK, gambar, token, dan logging
-    │   ├── policies/           # Pemeriksaan akses anggota dan admin
-    │   ├── services/           # Operasi bisnis dan transaksi Firestore
-    │   ├── http.ts             # Adapter HTTP dan verifikasi token
-    │   └── index.ts            # Titik masuk paket server
-    └── test/                   # Tes integrasi melalui emulator
+    │   ├── ai/                 # Receipt scanning providers and validation
+    │   ├── handlers/           # Endpoint mapping and request validation
+    │   ├── lib/                # Firebase Admin SDK, images, tokens, and logging
+    │   ├── policies/           # Member and admin access checks
+    │   ├── services/           # Business operations and Firestore transactions
+    │   ├── http.ts             # HTTP adapter and token verification
+    │   └── index.ts            # Server package entry point
+    └── test/                   # Integration tests against the emulators
 ```
 
 ```text
@@ -277,11 +290,11 @@ tests/
 
 </details>
 
-## 📚 Dokumentasi
+## 📚 Documentation
 
-| Dokumen | Isi |
+| Document | Contents |
 | --- | --- |
-| [Arsitektur](docs/ARSITEKTUR.md) | Alur penulisan, model data Firestore, dan pemeriksaan akses. |
-| [Panduan setup](docs/SETUP-MANUAL.md) | Firebase, Vercel, pemindaian struk, dan notifikasi. |
-| [Catatan keputusan](docs/KEPUTUSAN.md) | Ringkasan keputusan produk dan teknis. |
-| [Aplikasi web](apps/web/README.md) | Pohon rute dan komponen, dukungan browser, dan kebijakan keamanan konten. |
+| [Architecture](docs/ARSITEKTUR.md) | Write flow, Firestore data model, and access checks. |
+| [Setup guide](docs/SETUP-MANUAL.md) | Firebase, Vercel, receipt scanning, and notifications. |
+| [Decision log](docs/KEPUTUSAN.md) | Summary of product and technical decisions. |
+| [Web app](apps/web/README.md) | Routes and components, browser support, and content security policy. |

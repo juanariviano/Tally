@@ -1,67 +1,67 @@
 <div align="center">
 
-<img src="src/app/icon.svg" alt="Logo Tally" width="64" height="64">
+<img src="src/app/icon.svg" alt="Tally logo" width="64" height="64">
 
 # @tally/web
 
-**Aplikasi Next.js untuk mencatat pengeluaran dan melunasi transfer grup.**
+**Next.js app for tracking shared expenses and settling up.**
 
-[Menjalankan](#-menjalankan-aplikasi) · [Struktur](#-struktur-aplikasi) · [Browser](#-dukungan-browser) · [Keamanan](#-kebijakan-keamanan-konten)
+[Run the app](#-run-the-app) · [App layout](#-app-layout) · [Browser support](#-browser-support) · [Security](#-content-security-policy)
 
 </div>
 
-## 🚀 Menjalankan aplikasi
+## 🚀 Run the app
 
-Jalankan perintah pengembangan dan pengujian dari akar repositori. README utama
-menjelaskan cara memulai dengan Firebase Emulator Suite atau project Firebase
-sendiri. [Cara menjalankan Tally](../../README.md#-menjalankan-tally)
+Run development and testing commands from the repository root. The main README
+covers setup with the Firebase Emulator Suite or your own Firebase project.
+[Run Tally](../../README.md#-run-tally)
 
-Antarmuka memakai Tailwind CSS dan komponen shadcn/ui berbasis Radix. Motion
-menangani animasi, sedangkan React Hook Form dan Zod menangani formulir.
+The interface uses Tailwind CSS and Radix-based shadcn/ui components. Motion
+handles animations. React Hook Form and Zod handle forms.
 
-## 🗂️ Struktur aplikasi
+## 🗂️ App layout
 
 ```text
 apps/web/
 ├── e2e/
-│   ├── alur-utama.spec.ts       # Grup, undangan, pengeluaran, dan pelunasan
-│   ├── kalkulator.spec.ts       # Kalkulator pembagian struk
-│   └── web-platform.spec.ts     # Perilaku antarmuka lintas browser
+│   ├── alur-utama.spec.ts       # Groups, invitations, expenses, and settlements
+│   ├── kalkulator.spec.ts       # Receipt splitting calculator
+│   └── web-platform.spec.ts     # Cross-browser UI behavior
 ├── public/
-│   └── firebase-messaging-sw.js # Service worker untuk notifikasi push
+│   └── firebase-messaging-sw.js # Service worker for push notifications
 ├── src/
-│   ├── app/                     # Halaman, aset aplikasi, dan Route Handler
-│   ├── components/              # Antarmuka, form, dan navigasi
-│   ├── hooks/                   # Sesi, listener Firestore, tema, dan antrean offline
-│   └── lib/                     # Firebase, format tanggal, gambar, dan fungsi pendukung
-├── .env.example                 # Contoh konfigurasi lokal dan produksi
+│   ├── app/                     # Pages, app assets, and route handlers
+│   ├── components/              # UI, forms, and navigation
+│   ├── hooks/                   # Session, Firestore listeners, theme, and offline queue
+│   └── lib/                     # Firebase, date formatting, images, and utilities
+├── .env.example                 # Sample configuration for local development and production
 ├── AGENTS.md
 ├── README.md
-├── components.json              # Konfigurasi shadcn/ui
-├── next.config.ts               # Konfigurasi Next.js dan header HTTP
+├── components.json              # shadcn/ui configuration
+├── next.config.ts               # Next.js configuration and HTTP headers
 ├── package.json
 ├── playwright.config.ts
-└── vercel.json                  # Region sin1 dan jadwal pengingat
+└── vercel.json                  # sin1 region and reminder schedule
 ```
 
 <details>
-<summary><b>Halaman dan rute API</b></summary>
+<summary><b>Pages and API routes</b></summary>
 
 ```text
 src/app/
-├── (app)/                       # Area aplikasi setelah masuk
-│   ├── akun/                    # Profil, notifikasi, dan tema
-│   ├── notifikasi/              # Kotak masuk dan status sudah dibaca
-│   └── groups/                  # Daftar grup
+├── (app)/                       # Signed-in area
+│   ├── akun/                    # Profile, notifications, and theme
+│   ├── notifikasi/              # Inbox and read status
+│   └── groups/                  # Group list
 │       ├── page.tsx
-│       └── [groupId]/           # Ringkasan dan navigasi dalam grup
-│           ├── anggota/         # Anggota, metode pembayaran, dan undangan
-│           ├── pengaturan/      # Nama, pengingat, tutup, dan hapus grup
-│           ├── settle/          # Pelunasan
-│           ├── transaksi/       # Daftar transaksi
-│           │   ├── [txId]/      # Rincian transaksi
-│           │   │   └── ubah/    # Edit transaksi
-│           │   └── baru/        # Form catat pengeluaran
+│       └── [groupId]/           # Group summary and navigation
+│           ├── anggota/         # Members, payment methods, and invitations
+│           ├── pengaturan/      # Rename groups, manage reminders, close or delete groups
+│           ├── settle/          # Settlements
+│           ├── transaksi/       # Expense list
+│           │   ├── [txId]/      # Expense details
+│           │   │   └── ubah/    # Edit an expense
+│           │   └── baru/        # New expense form
 │           ├── layout.tsx
 │           └── page.tsx
 ├── (auth)/
@@ -73,69 +73,69 @@ src/app/
 │   └── cron/
 │       └── reminders/           # GET /api/cron/reminders
 ├── join/
-│   └── [token]/                 # Pratinjau undangan dan akses tamu
+│   └── [token]/                 # Invitation preview and guest access
 ├── pwa-icon/
-│   └── [size]/                  # Ikon aplikasi berdasarkan ukuran
+│   └── [size]/                  # App icons by size
 ├── globals.css
 ├── icon.svg
 ├── landing.css
 ├── layout.tsx
 ├── manifest.ts
-└── page.tsx                     # Beranda dan kalkulator pembagian struk
+└── page.tsx                     # Home page and receipt splitting calculator
 ```
 
 </details>
 
 <details>
-<summary><b>Komponen, hooks, dan utilitas</b></summary>
+<summary><b>Components, hooks, and utilities</b></summary>
 
 ```text
 src/
 ├── components/
-│   ├── app/                     # Bingkai aplikasi dan navigasi grup
-│   ├── auth/                    # Aksi autentikasi
+│   ├── app/                     # App shell and group navigation
+│   ├── auth/                    # Authentication actions
 │   ├── brand/                   # Logo
-│   ├── feedback/                # Status penyimpanan, kosong, gagal, dan offline
-│   ├── groups/                  # Form buat grup
-│   ├── landing/                 # Beranda, demo struk, dan kalkulator
-│   ├── layout/                  # Header, panel, dan transisi halaman
-│   ├── members/                 # Avatar, undangan, dan edit anggota
-│   ├── money/                   # Format nominal dan tampilan saldo
-│   ├── motion/                  # Animasi antarmuka
-│   ├── settle/                  # Kartu transfer dan konfirmasi bayar
-│   ├── transactions/            # Form dan daftar transaksi
-│   ├── ui/                      # Komponen shadcn/ui
-│   ├── ui-extra/                # Kontrol UI tambahan Tally
-│   └── providers.tsx            # Provider aplikasi
+│   ├── feedback/                # Save, empty, error, and offline states
+│   ├── groups/                  # Group creation form
+│   ├── landing/                 # Home page, receipt demo, and calculator
+│   ├── layout/                  # Headers, panels, and page transitions
+│   ├── members/                 # Avatars, invitations, and member editing
+│   ├── money/                   # Amount formatting and balance displays
+│   ├── motion/                  # UI animations
+│   ├── settle/                  # Transfer cards and payment confirmation
+│   ├── transactions/            # Expense forms and lists
+│   ├── ui/                      # shadcn/ui components
+│   ├── ui-extra/                # Additional Tally UI controls
+│   └── providers.tsx            # App providers
 ├── hooks/
-│   ├── use-group.tsx            # Saldo, anggota, dan transfer grup
-│   ├── use-notifications.tsx    # Kotak masuk dan jumlah pesan belum dibaca
-│   ├── use-outbox.tsx           # Pengiriman ulang antrean transaksi
-│   └── use-transactions.ts      # Listener transaksi Firestore
+│   ├── use-group.tsx            # Group balances, members, and transfers
+│   ├── use-notifications.tsx    # Inbox and unread count
+│   ├── use-outbox.tsx           # Retries queued expenses
+│   └── use-transactions.ts      # Firestore expense listener
 └── lib/
     ├── firebase/
-    │   ├── callable.ts          # Pemanggil API bertipe
-    │   ├── client.ts            # Firebase SDK untuk peramban
-    │   └── config.ts            # Project cloud atau emulator
-    ├── images.ts                # Kompres struk dan foto bukti bayar
-    ├── messaging.ts             # Notifikasi push
-    └── outbox.ts                # Penyimpanan antrean lokal
+    │   ├── callable.ts          # Typed API client
+    │   ├── client.ts            # Firebase SDK for the browser
+    │   └── config.ts            # Cloud project or emulator configuration
+    ├── images.ts                # Compresses receipt and payment proof photos
+    ├── messaging.ts             # Push notifications
+    └── outbox.ts                # Local queue storage
 ```
 
 </details>
 
-## 🌐 Dukungan browser
+## 🌐 Browser support
 
-Target minimum Tally adalah Chrome dan Edge 111, Firefox 128, serta Safari
-dan Safari iOS 16.4. CI menjalankan smoke test di Chromium, Firefox, dan WebKit
-dengan profil iPhone. Versi browser yang dipakai mengikuti versi Playwright
-di repositori. [Konfigurasi Playwright](playwright.config.ts)
+Tally targets Chrome and Edge 111, Firefox 128, and Safari 16.4 on macOS and iOS
+as minimum versions. CI runs smoke tests on Chromium, Firefox, and WebKit with
+an iPhone device profile. The Playwright version pinned in the repository
+determines which browser versions CI uses. [Playwright configuration](playwright.config.ts)
 
-## 🔒 Kebijakan keamanan konten
+## 🔒 Content security policy
 
-Content Security Policy (CSP) membatasi pengiriman formulir ke origin Tally.
-Kebijakan ini juga memblokir elemen `<base>`, plugin, dan penyematan halaman.
+The Content Security Policy (CSP) restricts form submissions to the Tally origin.
+It also blocks `<base>` elements, plugins, and embedding of Tally pages.
 
-Uji `script-src` dalam mode report-only sebelum memberlakukannya. Periksa Google
-Sign-In, App Check, dan skrip inline Next.js untuk hidrasi serta streaming.
-[Konfigurasi header](next.config.ts) · [Arsitektur Tally](../../docs/ARSITEKTUR.md)
+Test `script-src` in report-only mode before enforcing it. Check Google Sign-In,
+App Check, and the inline scripts Next.js uses for hydration and streaming.
+[Header configuration](next.config.ts) · [Tally architecture](../../docs/ARSITEKTUR.md)

@@ -1,7 +1,7 @@
 # Panduan setup manual
 
 Panduan ini memakai project Firebase **Spark** dan aplikasi **Vercel Hobby** milikmu.
-Gunakan [Firebase Emulator Suite](../README.md#-menjalankan-tally) untuk pengembangan lokal dengan data contoh.
+Gunakan [Firebase Emulator Suite](../README.md#-run-tally) untuk pengembangan lokal dengan data contoh.
 
 ## 0. Laptop
 
